@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magasin"><meta name="theme-color" content="#1f3864"><title>Magasin — SuiviLead</title>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#1d2433; --muted:#6b7280; --line:#e5e7eb; --brand:#1f3864; --ship:#1d4ed8; --ret:#b45309;
+          --ok:#16794c; --okbg:#e7f6ee; --warn:#a15c00; --warnbg:#fff4e0; --bad:#b42318; --badbg:#fdecea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { position:sticky; top:0; z-index:5; background:var(--brand); color:#fff; padding:12px 14px; }
+  .top { display:flex; align-items:center; gap:10px; }
+  .top h1 { font-size:17px; margin:0; font-weight:600; flex:1; }
+  .top button { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:8px; padding:7px 10px; font-size:14px; }
+  .top button .ic { display:inline-block; } .top button.spin .ic { animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  main { padding:12px; max-width:760px; margin:0 auto; }
+  .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+  .modes button.on.dash { border-color:var(--brand); background:#eef2fb; color:var(--brand); }
+  body.dash #scanzone { display:none; }
+  body.dash .tabs { flex-wrap:wrap; } body.dash .tabs button { flex:1 1 auto; min-width:110px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:12px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .kpi .v { font-size:26px; font-weight:800; line-height:1.1; } .kpi .l { font-size:13px; color:var(--muted); } .kpi .d { font-size:12px; color:var(--muted); margin-top:4px; }
+  .kpi.red { border-color:#f3b4ae; background:#fff5f4; } .kpi.red .v { color:var(--bad); } .kpi.green .v { color:var(--ok); }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .box h3 { margin:0 0 8px; font-size:15px; }
+  .brow { display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0; } .brow .lb { width:64px; color:var(--muted); } .brow .tr { flex:1; background:#eef0f3; border-radius:6px; height:16px; overflow:hidden; } .brow .fl { background:var(--ship); height:100%; } .brow .n { width:34px; text-align:right; font-weight:700; }
+  .line { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #f0f1f3; font-size:14px; } .line:last-child { border-bottom:0; }
+  .age { display:inline-block; font-weight:800; font-size:12px; padding:2px 8px; border-radius:999px; background:#eef0f3; } .age.late { background:var(--badbg); color:var(--bad); }
+  .modes button { border:2px solid var(--line); background:#fff; border-radius:12px; padding:14px 8px; font-size:17px; font-weight:700; color:var(--muted); }
+  .modes button.on.ship { border-color:var(--ship); background:#e8efff; color:var(--ship); }
+  .modes button.on.ret { border-color:var(--ret); background:#fff4e0; color:var(--ret); }
+  .scan { display:flex; gap:8px; }
+  .scan input { flex:1; font-size:20px; padding:14px; border-radius:12px; border:3px solid var(--ship); outline:none; letter-spacing:1px; }
+  body.ret .scan input { border-color:var(--ret); }
+  .scan button { border:0; border-radius:12px; padding:0 16px; font-size:22px; background:var(--brand); color:#fff; }
+  .livebtn { display:block; margin-top:10px; text-align:center; text-decoration:none; background:#16a34a; color:#fff; font-size:17px; font-weight:700; border-radius:12px; padding:14px; }
+  .livebtn:not([href]) { opacity:.5; }
+  .hint { color:var(--muted); font-size:13px; margin:6px 2px 12px; }
+  .res { border-radius:14px; padding:14px; margin-bottom:14px; border:2px solid; }
+  .res.ok { background:var(--okbg); border-color:var(--ok); } .res.warn { background:var(--warnbg); border-color:var(--warn); }
+  .res.bad { background:var(--badbg); border-color:var(--bad); } .res.ask { background:#fff; border-color:var(--ret); }
+  .res .msg { font-size:18px; font-weight:700; margin-bottom:6px; }
+  .res.ok .msg { color:var(--ok); } .res.warn .msg { color:var(--warn); } .res.bad .msg { color:var(--bad); } .res.ask .msg { color:var(--ret); }
+  .o { font-size:15px; } .o b { font-size:16px; } .sub { color:var(--muted); font-size:13px; }
+  .states { display:grid; grid-template-columns:1fr; gap:8px; margin-top:12px; }
+  .states button { border:0; border-radius:12px; padding:15px; font-size:17px; font-weight:700; color:#fff; }
+  .s0 { background:var(--ok); } .s1 { background:var(--bad); } .s2 { background:var(--warn); }
+  .tabs { display:flex; gap:6px; margin:4px 0 10px; }
+  .tabs button { flex:1; border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px; font-size:14px; }
+  .tabs button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
+  .item { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; gap:10px; align-items:center; }
+  .item .grow { flex:1; min-width:0; }
+  .item button { border:1px solid var(--line); background:#f6f8fb; border-radius:8px; padding:7px 10px; font-size:13px; white-space:nowrap; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#eef0f3; margin:4px 4px 0 0; }
+  .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--badbg); color:var(--bad); } .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .empty { text-align:center; color:var(--muted); padding:24px 10px; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
+  #toast.show { opacity:1; }
+  #cam { position:fixed; inset:0; background:#000; z-index:30; display:none; flex-direction:column; }
+  #cam video { flex:1; width:100%; object-fit:cover; }
+  #cam .bar { display:flex; gap:8px; padding:12px; background:#111; color:#fff; align-items:center; }
+  #cam .bar span { flex:1; font-size:14px; }
+  #cam .bar button { border:0; border-radius:10px; padding:10px 16px; font-size:16px; }
+  #cam .frame { position:absolute; left:10%; right:10%; top:35%; height:22%; border:3px solid #22c55e; border-radius:12px; pointer-events:none; }
+</style>
+</head>
+<body>
+<header><div class="top"><h1 id="who">🏬 Magasin</h1><button id="rf" onclick="refresh()"><span class="ic">↻</span> Actualiser</button></div></header>
+<main>
+  <div class="modes">
+    <button id="m-ship" class="ship on" onclick="setMode('ship')">📤 Expédition</button>
+    <button id="m-ret" class="ret" onclick="setMode('return')">↩️ Retours</button>
+    <button id="m-dash" class="dash" onclick="setMode('dash')">📊 Tableau</button>
+  </div>
+  <div id="scanzone">
+  <form class="scan" onsubmit="event.preventDefault(); scan(document.getElementById('code').value)">
+    <input id="code" autocomplete="off" autocapitalize="characters" placeholder="Scannez l'étiquette du colis…" autofocus>
+    <button type="button" onclick="document.getElementById('photo').click()" title="Photo du code-barres">📸</button>
+  </form>
+  <a id="scanlink" class="livebtn">📷 Scanner en direct avec la caméra</a>
+  <div class="hint" id="hint">Scannez le code-barres de l'étiquette transporteur (ou tapez le tracking / n° de commande puis Entrée).</div>
+  <div id="result"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</main>
+<div id="cam">
+  <video id="video" playsinline muted></video><div class="frame"></div>
+  <div class="bar"><span id="camMsg">Visez le code-barres…</span>
+    <button onclick="document.getElementById('photo').click()">📸 Photo</button>
+    <button onclick="closeCam()">Fermer</button></div>
+</div>
+<input id="photo" type="file" accept="image/*" capture="environment" style="display:none" onchange="decodePhoto(this)">
+<div id="toast"></div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbw1_5NJpmByyRXqfSaxJ60Y_NlFg_KvLpgPzfnqCM6lqBvMrHimosTnFM-mvM_zTqUk/exec';
+const KEY = (function () {
+  var k = new URLSearchParams(location.search).get('k') || '';
+  try { if (k) localStorage.setItem('suivilead_key', k); else k = localStorage.getItem('suivilead_key') || ''; } catch (e) {}
+  return k;
+})();
+let MODE = 'ship', VIEW = 'todo', D = null, STATES = [], ASK = null, BUSY = false;
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function call(fn, ...args) {
+  const name = fn.replace(/^api/, ''); const f = name.charAt(0).toLowerCase() + name.slice(1);
+  return fetch(API, { method: 'POST', body: JSON.stringify({ fn: f, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
+    .then(r => r.json(), () => { throw 'Pas de connexion internet'; })
+    .then(j => { if (!j.ok) throw j.error; return j.data; });
+}
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); }
+function focusInput() { if (document.getElementById('cam').style.display === 'flex') return; const i = document.getElementById('code'); i.focus(); }
+
+/* sons : bip court = OK, double bip = attention, son grave = erreur */
+let AC = null;
+function tone(f, d, w) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(AC.destination); const t = AC.currentTime + (w || 0); o.start(t); o.stop(t + d); } catch (e) {} }
+function sound(level) {
+  if (level === 'ok') { tone(1200, 0.12); if (navigator.vibrate) navigator.vibrate(60); }
+  else if (level === 'warn' || level === 'ask') { tone(700, 0.1); tone(700, 0.1, 0.16); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
+  else { tone(180, 0.5); if (navigator.vibrate) navigator.vibrate(400); }
+}
+
+function setMode(m) {
+  MODE = m; VIEW = m === 'dash' ? 'sum' : 'todo'; ASK = null;
+  if (m !== 'dash') buildScanLink();
+  document.body.classList.toggle('ret', m === 'return');
+  document.body.classList.toggle('dash', m === 'dash');
+  document.getElementById('m-ship').classList.toggle('on', m === 'ship');
+  document.getElementById('m-ret').classList.toggle('on', m === 'return');
+  document.getElementById('m-dash').classList.toggle('on', m === 'dash');
+  if (m === 'dash') { loadDash(); return; }
+  document.getElementById('code').placeholder = m === 'ship' ? 'Scannez le colis qui part…' : 'Scannez le colis retour reçu…';
+  document.getElementById('result').innerHTML = '';
+  render(); focusInput();
+}
+
+function orderHtml(o) {
+  return `<div class="o"><b>${esc(o.client || '—')}</b> · ${esc(o.city || '')}<br>${esc(o.product || '')}${o.variant ? ' · ' + esc(o.variant) : ''} × ${esc(o.qty || 1)}
+    <div class="sub">#${esc(o.id)} · ${esc(o.store)} · ${esc(o.carrier || '')} ${o.tracking ? '· ' + esc(o.tracking) : ''} · ${Number(o.total || 0).toLocaleString('fr-FR')} DH</div></div>`;
+}
+function showResult(r) {
+  const el = document.getElementById('result');
+  if (!r) { el.innerHTML = ''; return; }
+  const icon = { ok: '✅', warn: '⚠️', bad: '⛔', ask: '↩️' }[r.level] || '';
+  let h = `<div class="res ${r.level}"><div class="msg">${icon} ${esc(r.msg)}</div>${r.order ? orderHtml(r.order) : ''}`;
+  if (r.level === 'ask' && r.order) {
+    const k = r.order.id + '|' + r.order.store;
+    h += `<div class="states">` + STATES.map((s, i) => `<button class="s${i}" onclick="setState('${esc(k)}', ${i})">${i === 0 ? '✅' : i === 1 ? '💥' : '📦'} ${esc(s)}${i === 0 ? ' → remis en stock' : ' → pas remis en stock'}</button>`).join('') + `</div>`;
+  }
+  el.innerHTML = h + '</div>';
+}
+
+async function scan(raw) {
+  const code = String(raw || '').trim();
+  const input = document.getElementById('code');
+  input.value = '';
+  if (!code || BUSY) { focusInput(); return; }
+  if (ASK) toast('⚠️ Retour précédent sans état : il reste dans « Retours attendus »');
+  BUSY = true; ASK = null;
+  showResult({ level: 'ask', msg: 'Recherche de ' + code + '…' });
+  try {
+    const r = await call('apiStockScan', KEY, MODE, code);
+    sound(r.level);
+    if (r.level === 'ask') ASK = r.order;
+    if (r.ok && MODE === 'ship' && r.order) {
+      D.toShip = D.toShip.filter(x => !(x.id === r.order.id && x.store === r.order.store));
+      D.shippedToday.unshift(r.order);
+    }
+    showResult(r); render();
+  } catch (e) { sound('bad'); showResult({ level: 'bad', msg: String(e) }); }
+  BUSY = false; focusInput();
+}
+async function setState(k, i) {
+  const [id, store] = k.split('|');
+  const btns = document.querySelectorAll('.states button'); btns.forEach(b => b.disabled = true);
+  try {
+    const o = await call('apiStockReturn', KEY, id, store, STATES[i]);
+    sound('ok'); ASK = null;
+    D.expected = D.expected.filter(x => !(x.id === o.id && x.store === o.store));
+    D.returnedToday = D.returnedToday.filter(x => !(x.id === o.id && x.store === o.store)); D.returnedToday.unshift(o);
+    showResult({ level: 'ok', msg: 'Retour enregistré : ' + o.returnState + (i === 0 ? ' (remis en stock)' : ' (pas remis en stock)'), order: o });
+    render();
+  } catch (e) { sound('bad'); toast('⚠️ ' + e); btns.forEach(b => b.disabled = false); }
+  focusInput();
+}
+function manualReturn(k) {
+  const o = D.expected.find(x => x.id + '|' + x.store === k);
+  if (!o) return;
+  ASK = o; showResult({ level: 'ask', msg: 'Choisissez l\'état du colis.', order: o }); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function render() {
+  if (MODE === 'dash') return renderDash();
+  if (!D) return;
+  const t = MODE === 'ship'
+    ? [['todo', 'À expédier', D.toShip], ['done', 'Expédiés aujourd\'hui', D.shippedToday]]
+    : [['todo', 'Retours attendus', D.expected], ['done', 'Reçus aujourd\'hui', D.returnedToday]];
+  document.getElementById('tabs').innerHTML = t.map(x => `<button class="${VIEW === x[0] ? 'on' : ''}" onclick="VIEW='${x[0]}';render()">${x[1]} (${x[2].length})</button>`).join('');
+  const list = t.find(x => x[0] === VIEW)[2];
+  document.getElementById('list').innerHTML = list.length ? list.map(o => {
+    const k = esc(o.id + '|' + o.store);
+    let right = '', pills = '';
+    if (MODE === 'ship' && VIEW === 'todo') right = `<button onclick="scan('${esc(o.tracking || o.id)}')">📤 Expédié</button>`;
+    if (MODE === 'return' && VIEW === 'todo') right = `<button onclick="manualReturn('${k}')">↩️ Reçu</button>`;
+    if (o.shipScan && MODE === 'ship') pills += `<span class="pill ok">📤 ${esc(o.shipScan)}${o.by ? ' · ' + esc(o.by) : ''}</span>`;
+    if (o.returnState) pills += `<span class="pill ${o.returnState === STATES[0] ? 'ok' : 'bad'}">↩️ ${esc(o.returnState)} · ${esc(o.returnScan)}</span>`;
+    if (MODE === 'return' && VIEW === 'todo' && o.delivery) pills += `<span class="pill warn">🚚 ${esc(o.delivery)}</span>`;
+    return `<div class="item"><div class="grow">${orderHtml(o)}${pills}</div>${right}</div>`;
+  }).join('') : `<div class="empty">Rien ici 🎉</div>`;
+}
+
+/* ── Tableau de bord du magasin ── */
+let DASH = null;
+async function loadDash() {
+  if (!DASH) document.getElementById('list').innerHTML = '<div class="empty">Chargement du tableau de bord…</div>';
+  try { DASH = await call('apiStockDash', KEY); renderDash(); return true; }
+  catch (e) { document.getElementById('list').innerHTML = '<div class="empty">⚠️ ' + esc(e) + '</div>'; return false; }
+}
+function ageHtml(o, lim) { return `<span class="age ${o.age >= lim ? 'late' : ''}">J+${o.age}</span>`; }
+function stepHtml(o) { return o.tracking ? '<span class="pill ok">🏷️ Étiquette prête — à scanner</span>' : '<span class="pill warn">📦 À préparer — pas encore envoyée au transporteur</span>'; }
+function renderDash() {
+  if (MODE !== 'dash') return;
+  const d = DASH; if (!d) return;
+  const all = d.toScan.concat(d.toPrepare).sort((a, b) => b.age - a.age);
+  const t = [['sum', 'Résumé', null], ['late', 'En retard', d.late.length], ['todo', 'À sortir', all.length], ['pick', 'Préparation', d.picking.length], ['ret', 'Retours non reçus', d.returnsLate.length]];
+  document.getElementById('tabs').innerHTML = t.map(x => `<button class="${VIEW === x[0] ? 'on' : ''}" onclick="VIEW='${x[0]}';renderDash()">${x[1]}${x[2] != null ? ' (' + x[2] + ')' : ''}</button>`).join('');
+  const pct = r => Math.round(r.pct * 100) + '%';
+  let h = '';
+  if (VIEW === 'sum') {
+    const w = d.rates[1], max = Math.max(1, ...d.daily.map(x => x.n));
+    h += `<div class="kpis">
+      <div class="kpi"><div class="v">${all.length}</div><div class="l">Commandes à sortir</div><div class="d">${d.toScan.length} étiquetées · ${d.toPrepare.length} à préparer</div></div>
+      <div class="kpi ${d.late.length ? 'red' : 'green'}"><div class="v">${d.late.length}</div><div class="l">En retard (+${d.lateDays} jours)</div><div class="d">confirmées mais pas sorties</div></div>
+      <div class="kpi ${w.pct >= 0.9 ? 'green' : w.pct < 0.7 ? 'red' : ''}"><div class="v">${pct(w)}</div><div class="l">Taux de sortie (7 jours)</div><div class="d">${w.out} sorties / ${w.confirmed} confirmées</div></div>
+      <div class="kpi"><div class="v">${d.avgDelay == null ? '—' : d.avgDelay.toFixed(1) + ' j'}</div><div class="l">Délai moyen commande → sortie</div></div>
+      <div class="kpi ${d.returnsLate.length ? 'red' : ''}"><div class="v">${d.returnsLate.length}</div><div class="l">Retours non reçus (+${d.returnLateDays} j)</div><div class="d">annoncés par le transporteur</div></div>
+    </div>`;
+    h += `<div class="box"><h3>Taux de sortie</h3>` + [['Aujourd\'hui', d.rates[0]], ['7 jours', d.rates[1]], ['30 jours', d.rates[2]]].map(x => `<div class="line"><span>${x[0]}</span><b>${pct(x[1])} <span class="sub">(${x[1].out}/${x[1].confirmed})</span></b></div>`).join('') + `<div class="sub" style="margin-top:6px">= commandes confirmées sur la période qui ont été scannées en sortie.</div></div>`;
+    h += `<div class="box"><h3>Colis sortis par jour</h3>` + d.daily.map(x => `<div class="brow"><span class="lb">${esc(x.day)}</span><span class="tr"><span class="fl" style="display:block;width:${Math.round(x.n / max * 100)}%"></span></span><span class="n">${x.n}</span></div>`).join('') + `</div>`;
+    if (d.byCarrier.length) h += `<div class="box"><h3>À sortir par transporteur</h3>` + d.byCarrier.map(x => `<div class="line"><span>${esc(x.carrier)}</span><b>${x.n}</b></div>`).join('') + `</div>`;
+    if (d.lowStock.length) h += `<div class="box"><h3>⚠️ Produits en stock bas</h3>` + d.lowStock.map(x => `<div class="line"><span>${esc(x.product)}</span><b>${esc(x.avail)} <span class="sub">(seuil ${esc(x.seuil)})</span></b></div>`).join('') + `</div>`;
+  } else if (VIEW === 'late' || VIEW === 'todo') {
+    const list = VIEW === 'late' ? d.late : all;
+    if (VIEW === 'late') h += `<div class="hint">Commandes confirmées depuis ${d.lateDays} jours ou plus et toujours pas sorties du magasin (les plus anciennes en haut).</div>`;
+    h += list.length ? list.map(o => `<div class="item"><div class="grow">${orderHtml(o)}${stepHtml(o)}</div>${ageHtml(o, d.lateDays)}</div>`).join('') : '<div class="empty">Rien ici 🎉</div>';
+  } else if (VIEW === 'pick') {
+    h += `<div class="hint">Total des produits à préparer pour toutes les commandes pas encore sorties.</div>`;
+    h += d.picking.length ? `<div class="box">` + d.picking.map(x => `<div class="line"><span>${esc(x.product)}</span><b>× ${x.qty}</b></div>`).join('') + `</div>` : '<div class="empty">Rien à préparer 🎉</div>';
+  } else {
+    h += `<div class="hint">Le transporteur dit « retourné » depuis ${d.returnLateDays} jours ou plus, mais le colis n'a pas été scanné au magasin : à réclamer au transporteur.</div>`;
+    h += d.returnsLate.length ? d.returnsLate.map(o => `<div class="item"><div class="grow">${orderHtml(o)}<span class="pill warn">🚚 ${esc(o.delivery)}</span></div><span class="age late">J+${o.age}</span></div>`).join('') : '<div class="empty">Aucun retour en attente 🎉</div>';
+  }
+  document.getElementById('list').innerHTML = h;
+}
+async function load() {
+  try {
+    if (!D) { D = await call('apiStockInit', KEY); STATES = D.states; document.getElementById('who').textContent = '🏬 ' + D.name; buildScanLink(); }
+    else { const l = await call('apiStockLists', KEY); Object.assign(D, l); }
+    render(); return true;
+  } catch (e) { document.getElementById('list').innerHTML = '<div class="empty">⚠️ ' + esc(e) + '</div>'; return false; }
+}
+async function refresh() {
+  const b = document.getElementById('rf'); if (b.disabled) return;
+  b.disabled = true; b.classList.add('spin'); b.lastChild.textContent = ' Actualisation…';
+  const ok = MODE === 'dash' ? await loadDash() : await load();
+  b.disabled = false; b.classList.remove('spin'); b.lastChild.textContent = ' Actualiser';
+  toast(ok ? '✅ À jour' : '⚠️ Actualisation impossible, réessayez'); focusInput();
+}
+
+/* ── Caméra : BarcodeDetector (Android/Chrome) sinon ZXing ; si la vidéo est bloquée → photo ── */
+let STREAM = null, TIMER = null;
+function loadZXing() {
+  if (window.ZXing) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https:\/\/unpkg.com\/@zxing\/library@0.21.3\/umd\/index.min.js'; s.onload = res; s.onerror = () => rej('lecteur indisponible'); document.head.appendChild(s); });
+}
+async function detector() { let fm = FORMATS; try { const sup = await BarcodeDetector.getSupportedFormats(); fm = FORMATS.filter(f => sup.indexOf(f) > -1); } catch (e) {} return new BarcodeDetector({ formats: fm }); }
+const FORMATS = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'itf', 'codabar', 'qr_code', 'upc_a', 'data_matrix'];
+/* Sur iPhone (et partout où la vidéo en direct est bloquée dans l'app Google), le bouton ouvre directement l'appareil photo */
+const LIVE_OK = ('BarcodeDetector' in window) && !/iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+/* 📷 : ouvre un onglet scanner hors du cadre Google (le cadre Google bloque la caméra en direct) */
+function camButton() {
+  let w = null;
+  try { w = window.open('', 'suivilead_scan'); } catch (e) {}
+  if (!w || !w.document) { if (LIVE_OK) openCam(); else document.getElementById('photo').click(); return; }
+  const cfg = JSON.stringify({ api: API, key: KEY, mode: MODE, states: STATES });
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scanner — Magasin</title><style>' + SCAN_CSS + '</style></head><body>' + SCAN_HTML +
+    '<script>var CFG = ' + cfg.replace(/</g, '\\x3c') + ';(' + scannerMain.toString() + ')();<\/script></body></html>');
+  w.document.close();
+  try { w.focus(); } catch (e) {}
+}
+/* lien (vrai lien, autorisé par Safari) vers l'onglet scanner, créé comme fichier local du téléphone */
+let SCAN_URL = '';
+function scanDoc() {
+  const cfg = JSON.stringify({ api: API, key: KEY, mode: MODE, states: STATES });
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scanner \u2014 Magasin</title><style>' + SCAN_CSS + '</style></head><body>' + SCAN_HTML +
+    '<script>var CFG = ' + cfg.replace(/</g, '\\x3c') + ';(' + scannerMain.toString() + ')();<\/script></body></html>';
+}
+function buildScanLink() {
+  document.getElementById('scanlink').href = 'scanner.html?k=' + encodeURIComponent(KEY) + '&m=' + (MODE === 'return' ? 'return' : 'ship');
+}
+const SCAN_CSS = 'body{margin:0;background:#0b0f19;color:#fff;font:15px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}' +
+  '.bar{display:flex;gap:8px;padding:10px;align-items:center}.bar button{flex:1;border:2px solid #334155;background:#111827;color:#cbd5e1;border-radius:10px;padding:11px 6px;font-size:16px;font-weight:700}' +
+  '.bar button.on.ship{border-color:#3b82f6;background:#1d4ed8;color:#fff}.bar button.on.ret{border-color:#f59e0b;background:#b45309;color:#fff}.bar .x{flex:0 0 48px;font-size:20px}' +
+  '.cam{position:relative;height:46vh;background:#000;overflow:hidden}.cam video{width:100%;height:100%;object-fit:cover}' +
+  '.frame{position:absolute;left:8%;right:8%;top:30%;height:40%;border:3px solid #22c55e;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}' +
+  '.cam.busy .frame{border-color:#facc15}.hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:#e5e7eb;text-shadow:0 1px 2px #000}' +
+  '#res{margin:10px;border-radius:12px;padding:12px;min-height:60px;background:#111827;border:2px solid #1f2937}#res .m{font-size:18px;font-weight:700;margin-bottom:4px}' +
+  '#res.ok{background:#052e1a;border-color:#16a34a}#res.warn{background:#3a2604;border-color:#d97706}#res.bad{background:#3b0a0a;border-color:#dc2626}#res.ask{background:#3a2604;border-color:#f59e0b}' +
+  '.sub{color:#cbd5e1;font-size:13px}.st{display:grid;gap:8px;margin-top:10px}.st button{border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;color:#fff}' +
+  '.s0{background:#16a34a}.s1{background:#dc2626}.s2{background:#d97706}.foot{display:flex;gap:8px;padding:0 10px 14px}.foot button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;background:#1f2937;color:#fff}' +
+  '.foot input{flex:2;border:0;border-radius:10px;padding:12px;font-size:16px}.count{padding:0 12px 8px;color:#94a3b8;font-size:13px}';
+const SCAN_HTML = '<div class="bar"><button id="b-ship" class="ship">📤 Expédition</button><button id="b-ret" class="ret">↩️ Retours</button><button class="x" id="b-x">✕</button></div>' +
+  '<div class="cam" id="cam"><video id="v" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="hint">Démarrage de la caméra…</div></div>' +
+  '<div id="res"><div class="m">Visez le code-barres de l\'étiquette</div><div class="sub">La lecture est automatique, pas besoin de prendre une photo.</div></div>' +
+  '<div class="count" id="count"></div>' +
+  '<form class="foot" id="f"><input id="t" placeholder="ou tapez le tracking" autocomplete="off"><button>OK</button><button type="button" id="b-ph">📸</button></form><input id="ph" type="file" accept="image/*" capture="environment" style="display:none">';
+
+/* code de l'onglet scanner (s'exécute dans le nouvel onglet) */
+function scannerMain() {
+  var mode = CFG.mode, states = CFG.states || ['Bon état', 'Endommagé', 'Incomplet / ouvert'];
+  var busy = false, ask = null, last = '', lastAt = 0, n = 0, ac = null;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function tone(f, d, w) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); var t = ac.currentTime + (w || 0); o.start(t); o.stop(t + d); } catch (e) {} }
+  function sound(l) { if (l === 'ok') tone(1200, 0.12); else if (l === 'bad') tone(180, 0.5); else { tone(700, 0.1); tone(700, 0.1, 0.16); } if (navigator.vibrate) navigator.vibrate(l === 'ok' ? 60 : l === 'bad' ? 400 : [60, 60, 60]); }
+  function api(fn, args) {
+    return fetch(CFG.api, { method: 'POST', body: JSON.stringify({ fn: fn, args: [CFG.key].concat(args) }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+  }
+  function setMode(m) { mode = m; ask = null; $('b-ship').classList.toggle('on', m === 'ship'); $('b-ret').classList.toggle('on', m === 'return'); show({ level: '', msg: m === 'ship' ? 'Mode EXPÉDITION : scannez les colis qui partent' : 'Mode RETOURS : scannez les colis retour reçus' }); try { if (opener && opener.setMode) opener.setMode(m); } catch (e) {} }
+  function orderHtml(o) { return '<div><b>' + esc(o.client || '—') + '</b> · ' + esc(o.city || '') + '<br>' + esc(o.product || '') + (o.variant ? ' · ' + esc(o.variant) : '') + ' × ' + esc(o.qty || 1) + '<div class="sub">#' + esc(o.id) + ' · ' + esc(o.carrier || '') + ' ' + esc(o.tracking || '') + '</div></div>'; }
+  function show(r) {
+    var el = $('res'); el.className = r.level || '';
+    var icon = { ok: '✅ ', warn: '⚠️ ', bad: '⛔ ', ask: '↩️ ' }[r.level] || '';
+    var h = '<div class="m">' + icon + esc(r.msg) + '</div>' + (r.order ? orderHtml(r.order) : '');
+    if (r.level === 'ask' && r.order) h += '<div class="st">' + states.map(function (s, i) { return '<button class="s' + i + '" data-i="' + i + '">' + esc(s) + (i === 0 ? ' → remis en stock' : ' → pas remis en stock') + '</button>'; }).join('') + '</div>';
+    el.innerHTML = h;
+    Array.prototype.forEach.call(el.querySelectorAll('.st button'), function (b) { b.onclick = function () { setState(+b.getAttribute('data-i')); }; });
+  }
+  function refreshOpener() { try { if (opener && opener.load) opener.load(); } catch (e) {} }
+  function scan(code) {
+    code = String(code || '').trim();
+    if (!code || busy || ask) return;
+    var now = Date.now();
+    if (code === last && now - lastAt < 4000) return;
+    last = code; lastAt = now; busy = true; $('cam').classList.add('busy');
+    show({ level: '', msg: 'Lu : ' + code + ' …' });
+    api('stockScan', [mode, code]).then(function (r) {
+      sound(r.level); show(r);
+      if (r.level === 'ask') ask = r.order;
+      if (r.ok && r.level === 'ok') { n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet'; refreshOpener(); }
+    }).catch(function (e) { sound('bad'); show({ level: 'bad', msg: String(e.message || e) }); })
+      .then(function () { busy = false; $('cam').classList.remove('busy'); lastAt = Date.now(); });
+  }
+  function setState(i) {
+    if (!ask) return;
+    var o = ask;
+    Array.prototype.forEach.call(document.querySelectorAll('.st button'), function (b) { b.disabled = true; });
+    api('stockReturn', [o.id, o.store, states[i]]).then(function (r) {
+      ask = null; sound('ok'); n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet';
+      show({ level: 'ok', msg: 'Retour enregistré : ' + r.returnState, order: r }); refreshOpener();
+    }).catch(function (e) { sound('bad'); show({ level: 'bad', msg: String(e.message || e) }); ask = null; });
+  }
+  var FMT = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'itf', 'codabar', 'qr_code', 'upc_a', 'data_matrix'];
+  function loadZX() { return window.ZXing ? Promise.resolve() : new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'https:\/\/unpkg.com\/@zxing\/library@0.21.3\/umd\/index.min.js'; s.onload = res; s.onerror = function () { rej(new Error('Lecteur indisponible (connexion ?)')); }; document.head.appendChild(s); }); }
+  function hints() { var Z = ZXing, h = new Map(); h.set(Z.DecodeHintType.TRY_HARDER, true); h.set(Z.DecodeHintType.POSSIBLE_FORMATS, ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'ITF', 'CODABAR', 'UPC_A', 'QR_CODE', 'DATA_MATRIX'].map(function (n) { return Z.BarcodeFormat[n]; })); return h; }
+  function start() {
+    var v = $('v');
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true;
+    v.onclick = function () { v.play().catch(function () {}); };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('hint').textContent = 'Caméra non disponible : utilisez 📸 ou tapez le numéro.'; return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (st) {
+      v.srcObject = st;
+      return v.play().catch(function () {});
+    }).then(function () {
+      $('hint').textContent = 'Placez le code-barres dans le cadre vert';
+      if ('BarcodeDetector' in window) {
+        return BarcodeDetector.getSupportedFormats().then(function (sup) {
+          var det = new BarcodeDetector({ formats: FMT.filter(function (f) { return sup.indexOf(f) > -1; }) });
+          setInterval(function () { if (busy || ask || !v.videoWidth) return; det.detect(v).then(function (r) { if (r.length) scan(r[0].rawValue); }).catch(function () {}); }, 200);
+        });
+      }
+      return loadZX().then(function () {
+        var Z = ZXing, h = new Map();
+        h.set(Z.DecodeHintType.POSSIBLE_FORMATS, ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'ITF', 'CODABAR', 'UPC_A', 'QR_CODE', 'DATA_MATRIX'].map(function (n) { return Z.BarcodeFormat[n]; }));
+        var rd = new Z.MultiFormatReader(); rd.setHints(h);
+        var c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), turn = 0;
+        setInterval(function () {
+          if (busy || ask || !v.videoWidth) return;
+          var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 1280 / Math.max(W, H)), w = Math.round(W * k), hh = Math.round(H * k);
+          turn = 1 - turn;
+          if (turn) { c.width = hh; c.height = w; x.save(); x.translate(hh, 0); x.rotate(Math.PI / 2); x.drawImage(v, 0, 0, w, hh); x.restore(); }
+          else { c.width = w; c.height = hh; x.drawImage(v, 0, 0, w, hh); }
+          try { var res = rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))), h); if (res) scan(res.getText()); } catch (e) {}
+        }, 250);
+      });
+    }).catch(camErr);
+  }
+  function camErr(e) { $('hint').textContent = 'Caméra : ' + ((e && (e.name + ' ' + (e.message || ''))) || e) + ' — autorisez la caméra (aA → Réglages du site), ou utilisez 📸.'; }
+  function decodePhoto(f) {
+    show({ level: '', msg: 'Lecture de la photo…' });
+    loadZX().then(function () {
+      return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(f); });
+    }).then(function (im) {
+      var Z = ZXing, h = hints(), rd = new Z.MultiFormatReader(); rd.setHints(h);
+      var W = im.naturalWidth, H = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d');
+      var sizes = [1400, 2200, 900], rots = [0, 90], bins = [Z.HybridBinarizer, Z.GlobalHistogramBinarizer];
+      for (var a = 0; a < sizes.length; a++) for (var b = 0; b < rots.length; b++) {
+        var k = Math.min(1, sizes[a] / Math.max(W, H)), w = Math.round(W * k), hh = Math.round(H * k), rot = rots[b];
+        c.width = rot ? hh : w; c.height = rot ? w : hh; x.save(); if (rot) { x.translate(hh, 0); x.rotate(Math.PI / 2); } x.drawImage(im, 0, 0, w, hh); x.restore();
+        for (var d = 0; d < bins.length; d++) { try { return rd.decode(new Z.BinaryBitmap(new bins[d](new Z.HTMLCanvasElementLuminanceSource(c))), h).getText(); } catch (e) {} }
+      }
+      throw new Error('Code non lu sur la photo');
+    }).then(function (code) { last = ''; scan(code); }).catch(function (e) { sound('bad'); show({ level: 'bad', msg: String(e.message || e) }); });
+  }
+  $('b-ship').onclick = function () { setMode('ship'); };
+  $('b-ret').onclick = function () { setMode('return'); };
+  $('b-x').onclick = function () { window.close(); };
+  $('f').onsubmit = function (e) { e.preventDefault(); var t = $('t').value; $('t').value = ''; last = ''; scan(t); };
+  $('b-ph').onclick = function () { $('ph').click(); };
+  $('ph').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) decodePhoto(f); };
+  setMode(mode);
+  start();
+}
+async function openCam() {
+  const cam = document.getElementById('cam'), video = document.getElementById('video');
+  cam.style.display = 'flex'; document.getElementById('camMsg').textContent = 'Visez le code-barres…';
+  try {
+    STREAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = STREAM; await video.play();
+    const det = await detector();
+    TIMER = setInterval(async () => { try { const r = await det.detect(video); if (r.length) gotCode(r[0].rawValue); } catch (e) {} }, 250);
+    setTimeout(() => { if (STREAM && !video.videoWidth) document.getElementById('camMsg').textContent = 'Caméra bloquée ici : utilisez 📸 Photo.'; }, 2500);
+  } catch (e) {
+    document.getElementById('camMsg').textContent = 'Caméra en direct indisponible ici : utilisez 📸 Photo.';
+  }
+}
+function closeCam() {
+  clearInterval(TIMER); TIMER = null;
+  if (STREAM) STREAM.getTracks().forEach(t => t.stop()); STREAM = null;
+  document.getElementById('cam').style.display = 'none'; focusInput();
+}
+function gotCode(c) { closeCam(); scan(c); }
+function loadImg(f) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => res(im); im.onerror = () => rej('image illisible'); im.src = u; });
+}
+/* lit le code-barres d'une photo : plusieurs tailles, rotations et méthodes */
+async function decodeImage(im) {
+  if ('BarcodeDetector' in window) { try { const r = await (await detector()).detect(im); if (r.length) return r[0].rawValue; } catch (e) {} }
+  await loadZXing();
+  const Z = ZXing, hints = new Map();
+  hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'ITF', 'CODABAR', 'UPC_A', 'QR_CODE', 'DATA_MATRIX'].map(n => Z.BarcodeFormat[n]));
+  const reader = new Z.MultiFormatReader(); reader.setHints(hints);
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  for (const max of [1400, 2200, 900]) {
+    for (const rot of [0, 90]) {
+      const k = Math.min(1, max / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k);
+      c.width = rot ? h : w; c.height = rot ? w : h;
+      x.save(); if (rot) { x.translate(h, 0); x.rotate(Math.PI / 2); } x.drawImage(im, 0, 0, w, h); x.restore();
+      for (const B of [Z.HybridBinarizer, Z.GlobalHistogramBinarizer]) {
+        try { return reader.decode(new Z.BinaryBitmap(new B(new Z.HTMLCanvasElementLuminanceSource(c))), hints).getText(); } catch (e) {}
+      }
+    }
+  }
+  throw new Error('non lu');
+}
+async function decodePhoto(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  showResult({ level: 'ask', msg: 'Lecture de la photo…' });
+  try { gotCode(await decodeImage(await loadImg(f))); }
+  catch (e) {
+    sound('bad'); closeCam();
+    showResult({ level: 'bad', msg: e === 'lecteur indisponible' ? 'Lecteur de code-barres indisponible (connexion ?). Tapez le numéro de tracking.' : 'Code non lu. Reprenez la photo : code-barres bien net, à plat, qui remplit l\'écran en largeur. Ou tapez le numéro.' });
+  }
+}
+
+document.addEventListener('click', e => { if (!e.target.closest('button,input,a')) focusInput(); });
+load();
+setInterval(() => { if (BUSY || ASK) return; if (MODE === 'dash') loadDash(); else load(); }, 120000);
+</script>
+</body>
+</html>
