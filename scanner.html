@@ -1,4 +1,117 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0f19"><title>Scanner — Magasin</title><style>body{margin:0;background:#0b0f19;color:#fff;font:15px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}.bar{display:flex;gap:8px;padding:10px;align-items:center}.bar button{flex:1;border:2px solid #334155;background:#111827;color:#cbd5e1;border-radius:10px;padding:11px 6px;font-size:16px;font-weight:700}.bar button.on.ship{border-color:#3b82f6;background:#1d4ed8;color:#fff}.bar button.on.ret{border-color:#f59e0b;background:#b45309;color:#fff}.bar .x{flex:0 0 48px;font-size:20px}.cam{position:relative;height:46vh;background:#000;overflow:hidden}.cam video{width:100%;height:100%;object-fit:cover}.frame{position:absolute;left:8%;right:8%;top:30%;height:40%;border:3px solid #22c55e;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}.cam.busy .frame{border-color:#facc15}.hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:#e5e7eb;text-shadow:0 1px 2px #000}#res{margin:10px;border-radius:12px;padding:12px;min-height:60px;background:#111827;border:2px solid #1f2937}#res .m{font-size:18px;font-weight:700;margin-bottom:4px}#res.ok{background:#052e1a;border-color:#16a34a}#res.warn{background:#3a2604;border-color:#d97706}#res.bad{background:#3b0a0a;border-color:#dc2626}#res.ask{background:#3a2604;border-color:#f59e0b}.sub{color:#cbd5e1;font-size:13px}.st{display:grid;gap:8px;margin-top:10px}.st button{border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;color:#fff}.s0{background:#16a34a}.s1{background:#dc2626}.s2{background:#d97706}.foot{display:flex;gap:8px;padding:0 10px 14px}.foot button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;background:#1f2937;color:#fff}.foot input{flex:2;border:0;border-radius:10px;padding:12px;font-size:16px}.count{padding:0 12px 8px;color:#94a3b8;font-size:13px}body{padding-top:env(safe-area-inset-top)}</style></head><body><div class="bar"><button id="b-ship" class="ship">📤 Expédition</button><button id="b-ret" class="ret">↩️ Retours</button><button class="x" id="b-x">✕</button></div><div class="cam" id="cam"><video id="v" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="hint">Démarrage de la caméra…</div></div><div id="res"><div class="m">Visez le code-barres de l'étiquette</div><div class="sub">La lecture est automatique, pas besoin de prendre une photo.</div></div><div class="count" id="count"></div><form class="foot" id="f"><input id="t" placeholder="ou tapez le tracking" autocomplete="off"><button>OK</button><button type="button" id="b-ph">📸</button></form><input id="ph" type="file" accept="image/*" capture="environment" style="display:none"><script>(function(){
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0f19"><title>Scanner — Magasin</title><style>body{margin:0;background:#0b0f19;color:#fff;font:15px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}.bar{display:flex;gap:8px;padding:10px;align-items:center}.bar button{flex:1;border:2px solid #334155;background:#111827;color:#cbd5e1;border-radius:10px;padding:11px 6px;font-size:16px;font-weight:700}.bar button.on.ship{border-color:#3b82f6;background:#1d4ed8;color:#fff}.bar button.on.ret{border-color:#f59e0b;background:#b45309;color:#fff}.bar .x{flex:0 0 48px;font-size:20px}.cam{position:relative;height:46vh;background:#000;overflow:hidden}.cam video{width:100%;height:100%;object-fit:cover}.frame{position:absolute;left:8%;right:8%;top:30%;height:40%;border:3px solid #22c55e;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}.cam.busy .frame{border-color:#facc15}.hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;color:#e5e7eb;text-shadow:0 1px 2px #000}#res{margin:10px;border-radius:12px;padding:12px;min-height:60px;background:#111827;border:2px solid #1f2937}#res .m{font-size:18px;font-weight:700;margin-bottom:4px}#res.ok{background:#052e1a;border-color:#16a34a}#res.warn{background:#3a2604;border-color:#d97706}#res.bad{background:#3b0a0a;border-color:#dc2626}#res.ask{background:#3a2604;border-color:#f59e0b}.sub{color:#cbd5e1;font-size:13px}.st{display:grid;gap:8px;margin-top:10px}.st button{border:0;border-radius:10px;padding:14px;font-size:17px;font-weight:700;color:#fff}.s0{background:#16a34a}.s1{background:#dc2626}.s2{background:#d97706}.foot{display:flex;gap:8px;padding:0 10px 14px}.foot button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;background:#1f2937;color:#fff}.foot input{flex:2;border:0;border-radius:10px;padding:12px;font-size:16px}.count{padding:0 12px 8px;color:#94a3b8;font-size:13px}body{padding-top:env(safe-area-inset-top)}.phb{display:block;width:100%;margin-top:10px;border:2px dashed #f87171;background:transparent;color:#fecaca;border-radius:12px;padding:12px;font-size:16px;font-weight:700}</style></head><body><div class="bar"><button id="b-ship" class="ship">📤 Expédition</button><button id="b-ret" class="ret">↩️ Retours</button><button class="x" id="b-x">✕</button></div><div class="cam" id="cam"><video id="v" playsinline muted autoplay></video><div class="frame"></div><div class="hint" id="hint">Démarrage de la caméra…</div></div><div id="res"><div class="m">Visez le code-barres de l'étiquette</div><div class="sub">La lecture est automatique, pas besoin de prendre une photo.</div></div><div id="offq" style="padding:0 12px"></div><div class="count" id="count"></div><form class="foot" id="f"><input id="t" placeholder="ou tapez le tracking" autocomplete="off"><button>OK</button><button type="button" id="b-ph">📸</button></form><input id="ph" type="file" accept="image/*" capture="environment" style="display:none"><input id="rph" type="file" accept="image/*" capture="environment" style="display:none"><script>/* SLQ : file d'attente hors ligne + photos des retours (partagée entre index.html et scanner.html) */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+var SLQ = (function () {
+  var API = 'https:\/\/script.google.com\/macros\/s\/AKfycbw1_5NJpmByyRXqfSaxJ60Y_NlFg_KvLpgPzfnqCM6lqBvMrHimosTnFM-mvM_zTqUk\/exec';
+  var KQ = 'suivilead_queue', KR = 'suivilead_qres', KL = 'suivilead_qlock', OFF = 'Pas de connexion internet';
+  var K = '', mem = {}, flushing = false, subs = [], box = null;
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return mem[k] || []; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { if (e && e.name === 'QuotaExceededError') return false; mem[k] = v; return true; } }
+  function emit(ev) { render(); subs.forEach(function (f) { try { f(ev); } catch (e) {} }); }
+  function post(fn, args) {
+    var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : 0;
+    return fetch(API, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(tm); return r.json().catch(function () { throw OFF; }); }, function () { clearTimeout(tm); throw OFF; })
+      .then(function (j) { if (!j.ok) throw (j.error || 'Erreur'); return j.data; });
+  }
+  function add(it) {
+    it.at = Date.now();
+    var q = get(KQ); q.push(it);
+    if (!put(KQ, q)) { delete it.photo; if (!put(KQ, q)) return false; }
+    emit('add'); return true;
+  }
+  /* photo pour un colis : jointe au retour encore en attente, sinon envoyée seule plus tard */
+  function addPhoto(t, photo) {
+    var q = get(KQ);
+    for (var i = q.length - 1; i >= 0; i--) if (t.code && q[i].t === 'return' && q[i].code === t.code) {
+      q[i].photo = photo; if (put(KQ, q)) { emit('add'); return true; } return false;
+    }
+    return add({ t: 'photo', id: t.id, store: t.store, code: t.code, photo: photo });
+  }
+  function log(it, level, msg, o) {
+    var r = get(KR); r.push({ level: level, msg: msg, code: it.code || it.id || '', what: it.t, client: o ? (o.client || '') + ' · ' + (o.city || '') : '' });
+    if (r.length > 40) r = r.slice(-40); put(KR, r);
+  }
+  function one(it) {
+    if (it.t === 'ship') return post('stockScan', [K, 'ship', it.code]);
+    if (it.t === 'photo') return post('stockPhoto', [K, it.id, it.store, it.photo]).then(function (r) { return { ok: true, level: 'ok', msg: 'Photo envoyée', order: r.order }; });
+    return post('stockReturnCode', [K, it.code, it.state]).then(function (r) {
+      if (!it.photo || !r || !r.order) return r;
+      return post('stockPhoto', [K, r.order.id, r.order.store, it.photo]).then(function () { r.msg += ' + photo'; return r; }, function (e) { if (e === OFF) throw e; r.msg += ' (photo non envoyée : ' + e + ')'; return r; });
+    });
+  }
+  function flush() {
+    if (flushing || !K || !get(KQ).length) return Promise.resolve();
+    var lk = 0; try { lk = Number(localStorage.getItem(KL)) || 0; } catch (e) {}
+    if (Date.now() - lk < 90000) return Promise.resolve();          /* l'autre onglet est en train d'envoyer */
+    try { localStorage.setItem(KL, String(Date.now())); } catch (e) {}
+    flushing = true; emit('flushing');
+    var sent = 0;
+    function next() {
+      var q = get(KQ); if (!q.length) return Promise.resolve();
+      try { localStorage.setItem(KL, String(Date.now())); } catch (e) {}
+      var it = q[0];
+      return one(it).then(function (r) { r = r || {}; log(it, r.level || 'ok', r.msg || 'OK', r.order); }, function (e) { if (e === OFF) throw e; log(it, 'bad', String(e)); })
+        .then(function () { var q2 = get(KQ); if (q2.length && q2[0].at === it.at) { q2.shift(); put(KQ, q2); } sent++; return next(); });
+    }
+    return next().catch(function () {}).then(function () {
+      flushing = false; try { localStorage.removeItem(KL); } catch (e) {}
+      emit(sent ? 'flushed' : 'idle');
+    });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function render() {
+    if (!box) return;
+    var n = get(KQ).length, res = get(KR), bad = res.filter(function (x) { return x.level !== 'ok'; }), ok = res.length - bad.length, h = '';
+    if (n) h += '<div class="slq-q">' + (flushing ? '⏳ Envoi des scans gardés hors ligne…' : '📴 ' + n + ' scan' + (n > 1 ? 's' : '') + ' gardé' + (n > 1 ? 's' : '') + ' sur le téléphone — envoi automatique dès qu\'internet revient') +
+      (flushing ? '' : ' <button data-a="send">Envoyer</button>') + '</div>';
+    if (res.length) {
+      h += '<div class="slq-r' + (bad.length ? ' bad' : '') + '"><b>Scans hors ligne envoyés : ' + ok + ' OK' + (bad.length ? ' · ' + bad.length + ' à vérifier' : '') + '</b>';
+      h += bad.map(function (x) { return '<div class="slq-l">' + (x.level === 'bad' ? '⛔' : '⚠️') + ' <b>' + esc(x.code) + '</b> ' + (x.client ? '(' + esc(x.client) + ') ' : '') + '— ' + esc(x.msg) + '</div>'; }).join('');
+      h += '<button data-a="clear">Vu ✓</button></div>';
+    }
+    box.innerHTML = h;
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+      b.onclick = function () { if (b.getAttribute('data-a') === 'send') { try { localStorage.removeItem(KL); } catch (e) {} flush(); } else { put(KR, []); emit('clear'); } };
+    });
+  }
+  function compress(file) {
+    return new Promise(function (res, rej) {
+      var im = new Image();
+      im.onload = function () {
+        var s = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        try { URL.revokeObjectURL(im.src); } catch (e) {}
+        res(c.toDataURL('image/jpeg', 0.72));
+      };
+      im.onerror = function () { rej('Photo illisible'); };
+      im.src = URL.createObjectURL(file);
+    });
+  }
+  function mount(el) {
+    box = el;
+    if (!document.getElementById('slq-css')) {
+      var st = document.createElement('style'); st.id = 'slq-css';
+      st.textContent = '.slq-q,.slq-r{border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.4}' +
+        '.slq-q{background:#fef3c7;color:#78350f;border:2px solid #f59e0b}.slq-r{background:#dcfce7;color:#14532d;border:2px solid #16a34a}' +
+        '.slq-r.bad{background:#fee2e2;color:#7f1d1d;border-color:#dc2626}.slq-l{margin-top:4px}' +
+        '.slq-q button,.slq-r button{border:0;border-radius:8px;padding:6px 12px;margin-top:6px;font-weight:700;background:#111827;color:#fff;font-size:14px}';
+      document.head.appendChild(st);
+    }
+    render();
+  }
+  window.addEventListener('online', function () { flush(); });
+  window.addEventListener('storage', function (e) { if (e.key === KQ || e.key === KR) emit('sync'); });
+  setInterval(flush, 15000);
+  return {
+    OFF: OFF, post: post, add: add, addPhoto: addPhoto, flush: flush, compress: compress, mount: mount,
+    count: function () { return get(KQ).length; },
+    isOff: function (e) { return e === OFF || (e && e.message === OFF); },
+    setKey: function (k) { K = k; setTimeout(flush, 1500); },
+    onChange: function (f) { subs.push(f); }
+  };
+})();
+</script><script>(function(){
   var q=new URLSearchParams(location.search), k=q.get('k')||'';
   try{ if(k) localStorage.setItem('suivilead_key',k); else k=localStorage.getItem('suivilead_key')||''; }catch(e){}
   if(!k){ document.body.innerHTML='<div style="padding:30px;font:16px sans-serif;color:#fff">Lien incomplet : ouvrez le lien envoyé par l\'administrateur (il se termine par ?k=…).</div>'; return; }
@@ -10,9 +123,33 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tone(f, d, w) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); var o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); var t = ac.currentTime + (w || 0); o.start(t); o.stop(t + d); } catch (e) {} }
   function sound(l) { if (l === 'ok') tone(1200, 0.12); else if (l === 'bad') tone(180, 0.5); else { tone(700, 0.1); tone(700, 0.1, 0.16); } if (navigator.vibrate) navigator.vibrate(l === 'ok' ? 60 : l === 'bad' ? 400 : [60, 60, 60]); }
-  function api(fn, args) {
-    return fetch(CFG.api, { method: 'POST', body: JSON.stringify({ fn: fn, args: [CFG.key].concat(args) }), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit' })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+  SLQ.setKey(CFG.key); SLQ.mount($('offq'));
+  var photoFor = null;
+  function api(fn, args) { return SLQ.post(fn, [CFG.key].concat(args)); }
+  function emsg(e) { return String((e && e.message) || e); }
+  function photoBtn(t, label) {
+    photoFor = t;
+    var b = document.createElement('button'); b.className = 'phb'; b.textContent = '📸 Prendre une photo du colis ' + label;
+    b.onclick = function () { $('rph').click(); };
+    $('res').appendChild(b);
+  }
+  $('rph').onchange = function () {
+    var f = this.files && this.files[0], t = photoFor; this.value = '';
+    if (!f || !t) return;
+    var b = document.querySelector('.phb'); if (b) b.textContent = '📷 Envoi de la photo…';
+    SLQ.compress(f).then(function (data) {
+      var sendLater = function () { return SLQ.addPhoto(t, data) ? '📴 Photo gardée, envoi automatique plus tard' : '⚠️ Plus de place pour la photo'; };
+      if (!t.id) return sendLater();
+      return api('stockPhoto', [t.id, t.store, data]).then(function () { sound('ok'); return '✅ Photo ajoutée (vous pouvez en ajouter une autre)'; },
+        function (e) { if (SLQ.isOff(e)) return sendLater(); sound('bad'); return '⚠️ Photo : ' + emsg(e); });
+    }, function (e) { return '⚠️ ' + e; }).then(function (m) { var b = document.querySelector('.phb'); if (b) b.textContent = m; });
+  };
+  function queueReturn(code, i) {
+    ask = null;
+    if (!SLQ.add({ t: 'return', code: code, state: states[i] })) { sound('bad'); show({ level: 'bad', msg: 'Plus de place sur le téléphone : réessayez avec internet.' }); return; }
+    sound('ok'); n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet';
+    show({ level: 'warn', msg: '📴 Retour ' + code + ' gardé sur le téléphone : ' + states[i] + '. Envoi automatique dès qu\'internet revient.' });
+    if (i > 0) photoBtn({ code: code }, i === 1 ? 'abîmé' : 'incomplet');
   }
   function setMode(m) { mode = m; ask = null; $('b-ship').classList.toggle('on', m === 'ship'); $('b-ret').classList.toggle('on', m === 'return'); show({ level: '', msg: m === 'ship' ? 'Mode EXPÉDITION : scannez les colis qui partent' : 'Mode RETOURS : scannez les colis retour reçus' }); try { if (opener && opener.setMode) opener.setMode(m); } catch (e) {} }
   function orderHtml(o) { return '<div><b>' + esc(o.client || '—') + '</b> · ' + esc(o.city || '') + '<br>' + esc(o.product || '') + (o.variant ? ' · ' + esc(o.variant) : '') + ' × ' + esc(o.qty || 1) + '<div class="sub">#' + esc(o.id) + ' · ' + esc(o.carrier || '') + ' ' + esc(o.tracking || '') + '</div></div>'; }
@@ -20,7 +157,7 @@
     var el = $('res'); el.className = r.level || '';
     var icon = { ok: '✅ ', warn: '⚠️ ', bad: '⛔ ', ask: '↩️ ' }[r.level] || '';
     var h = '<div class="m">' + icon + esc(r.msg) + '</div>' + (r.order ? orderHtml(r.order) : '');
-    if (r.level === 'ask' && r.order) h += '<div class="st">' + states.map(function (s, i) { return '<button class="s' + i + '" data-i="' + i + '">' + esc(s) + (i === 0 ? ' → remis en stock' : ' → pas remis en stock') + '</button>'; }).join('') + '</div>';
+    if (r.level === 'ask' && (r.order || r.code)) h += '<div class="st">' + states.map(function (s, i) { return '<button class="s' + i + '" data-i="' + i + '">' + esc(s) + (i === 0 ? ' → remis en stock' : ' → pas remis en stock') + '</button>'; }).join('') + '</div>';
     el.innerHTML = h;
     Array.prototype.forEach.call(el.querySelectorAll('.st button'), function (b) { b.onclick = function () { setState(+b.getAttribute('data-i')); }; });
   }
@@ -36,17 +173,28 @@
       sound(r.level); show(r);
       if (r.level === 'ask') ask = r.order;
       if (r.ok && r.level === 'ok') { n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet'; refreshOpener(); }
-    }).catch(function (e) { sound('bad'); show({ level: 'bad', msg: String(e.message || e) }); })
-      .then(function () { busy = false; $('cam').classList.remove('busy'); lastAt = Date.now(); });
+    }).catch(function (e) {
+      if (!SLQ.isOff(e)) { sound('bad'); show({ level: 'bad', msg: emsg(e) }); return; }
+      if (mode === 'ship') {
+        if (!SLQ.add({ t: 'ship', code: code })) { sound('bad'); show({ level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone.' }); return; }
+        sound('warn'); n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet';
+        show({ level: 'warn', msg: '📴 Pas d\'internet : colis ' + code + ' gardé sur le téléphone, envoi et vérification automatiques plus tard.' });
+      } else { ask = { offline: true, code: code }; sound('ask'); show({ level: 'ask', code: code, msg: '📴 Pas d\'internet — colis ' + code + ' : choisissez son état, il sera envoyé plus tard.' }); }
+    }).then(function () { busy = false; $('cam').classList.remove('busy'); lastAt = Date.now(); });
   }
   function setState(i) {
     if (!ask) return;
     var o = ask;
+    if (o.offline) { queueReturn(o.code, i); return; }
     Array.prototype.forEach.call(document.querySelectorAll('.st button'), function (b) { b.disabled = true; });
     api('stockReturn', [o.id, o.store, states[i]]).then(function (r) {
       ask = null; sound('ok'); n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet';
       show({ level: 'ok', msg: 'Retour enregistré : ' + r.returnState, order: r }); refreshOpener();
-    }).catch(function (e) { sound('bad'); show({ level: 'bad', msg: String(e.message || e) }); ask = null; });
+      if (i > 0) photoBtn({ id: r.id, store: r.store, code: r.tracking || r.id }, i === 1 ? 'abîmé' : 'incomplet');
+    }).catch(function (e) {
+      if (SLQ.isOff(e)) { queueReturn(o.tracking || o.id, i); return; }
+      sound('bad'); show({ level: 'bad', msg: emsg(e) }); ask = null;
+    });
   }
   var FMT = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'itf', 'codabar', 'qr_code', 'upc_a', 'data_matrix'];
   function loadZX() { return window.ZXing ? Promise.resolve() : new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'https:\/\/unpkg.com\/@zxing\/library@0.21.3\/umd\/index.min.js'; s.onload = res; s.onerror = function () { rej(new Error('Lecteur indisponible (connexion ?)')); }; document.head.appendChild(s); }); }
