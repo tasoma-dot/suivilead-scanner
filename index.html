@@ -367,7 +367,12 @@ function render() {
     ? [['todo', 'À expédier', D.toShip], ['done', 'Expédiés aujourd\'hui', D.shippedToday]]
     : [['todo', 'Retours attendus', D.expected], ['done', 'Reçus aujourd\'hui', D.returnedToday]];
   document.getElementById('tabs').innerHTML = t.map(x => `<button class="${VIEW === x[0] ? 'on' : ''}" onclick="VIEW='${x[0]}';render()">${x[1]} (${x[2].length})</button>`).join('');
-  const list = t.find(x => x[0] === VIEW)[2];
+  let list = t.find(x => x[0] === VIEW)[2];
+  if (VIEW === 'done') {   /* derniers scannés en premier */
+    const sk = s => { const m = String(s || '').match(/(\d\d)\/(\d\d)\s+(\d\d):(\d\d)/); return m ? m[2] + m[1] + m[3] + m[4] : ''; };
+    const f = MODE === 'ship' ? 'shipScan' : 'returnScan';
+    list = list.slice().sort((a, b) => sk(b[f]).localeCompare(sk(a[f])));
+  }
   document.getElementById('list').innerHTML = list.length ? list.map(o => {
     const k = esc(o.id + '|' + o.store);
     let right = '', pills = '';
