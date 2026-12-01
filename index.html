@@ -419,9 +419,21 @@ function renderDash() {
   }
   document.getElementById('list').innerHTML = h;
 }
+/* nom de la personne : titre de l'onglet, nom de l'icône sur l'écran d'accueil, message de bienvenue */
+function personalize(full) {
+  const greet = !!full;
+  try { if (full) localStorage.setItem('suivilead_name', full); else full = localStorage.getItem('suivilead_name') || ''; } catch (e) {}
+  if (!full) return;
+  const first = String(full).split(' · ')[0];
+  document.title = first + ' — Magasin';
+  const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.setAttribute('content', 'Magasin ' + first);
+  if (!greet) return;
+  try { if (sessionStorage.getItem('sl_hi') !== first) { sessionStorage.setItem('sl_hi', first); setTimeout(() => toast('👋 Bonjour ' + first + ' ! Bon travail'), 400); } } catch (e) {}
+}
+personalize();
 async function load() {
   try {
-    if (!D) { D = await call('apiStockInit', KEY); STATES = D.states || STATES; document.getElementById('who').textContent = '🏬 ' + D.name; buildScanLink(); }
+    if (!D) { D = await call('apiStockInit', KEY); STATES = D.states || STATES; document.getElementById('who').textContent = '🏬 ' + D.name; personalize(D.name); buildScanLink(); }
     else { const l = await call('apiStockLists', KEY); Object.assign(D, l); }
     render(); return true;
   } catch (e) { document.getElementById('list').innerHTML = '<div class="empty">⚠️ ' + esc(e) + '</div>'; return false; }
