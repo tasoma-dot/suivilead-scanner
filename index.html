@@ -291,11 +291,43 @@ async function sendPhoto(inp) {
 }
 function markPhoto(t) { const b = document.querySelector('.phbtn'); if (b) { b.textContent = '✅ Photo ajoutée (vous pouvez en ajouter une autre)'; } }
 
+// Scan instantané : si le colis est dans « À expédier », on l'affiche tout de suite, le serveur confirme en arrière-plan.
+const ncode = v => String(v == null ? '' : v).toUpperCase().replace(/[\s\-_]/g, '');
+function localHit(code) {
+  if (!D || !D.toShip) return null;
+  const c = ncode(code), c2 = c.replace(/^#/, '');
+  if (c.length < 3) return null;
+  return D.toShip.find(x => (x.tracking && ncode(x.tracking) === c) || (x.label && ncode(x.label) === c) || ncode(x.id) === c2) || null;
+}
+function nowMin() { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+// cb (onglet caméra) : reçoit { level, msg } au lieu d'afficher ici
+function optimisticShip(code, o, cb) {
+  const tmp = Object.assign({}, o, { shipScan: nowMin(), pending: true });
+  D.toShip = D.toShip.filter(x => x !== o);
+  D.shippedToday.unshift(tmp);
+  if (!cb) { sound('ok'); showResult({ ok: true, level: 'ok', order: tmp, msg: 'Expédition enregistrée.' }); }
+  render();
+  const swap = n => { const k = D.shippedToday.indexOf(tmp); if (k > -1) { if (n) D.shippedToday[k] = n; else D.shippedToday.splice(k, 1); } };
+  const fail = (res) => { swap(null); D.toShip.unshift(o); render(); if (cb) cb(res); else { sound(res.level); showResult(res); } };
+  call('apiStockScan', KEY, 'ship', code).then(r => {
+    if (r.ok) { swap(r.order); render(); if (cb) cb({ level: 'ok' }); return; }
+    if (r.level === 'warn' && /D[ée]j[àa] scann/.test(r.msg || '')) { swap(r.order || o); render(); if (cb) cb({ level: 'ok' }); return; }
+    fail(Object.assign({}, r, { level: 'bad', msg: '⛔ ' + code + ' : ' + (r.msg || 'erreur') }));
+  }).catch(e => {
+    if (SLQ.isOff(e)) {
+      if (cb) { const q = SLQ.add({ t: 'ship', code: code }); swap(null); D.toShip.unshift(o); render(); cb(q ? { level: 'warn', msg: '📴 Pas d\'internet : ' + code + ' gardé sur le téléphone, envoi automatique plus tard.' } : { level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone.' }); return; }
+      swap(null); D.toShip.unshift(o); render(); offlineScan(code); return;
+    }
+    fail({ level: 'bad', msg: '⛔ ' + code + ' : ' + String(e) });
+  });
+}
 async function scan(raw) {
   const code = String(raw || '').trim();
   const input = document.getElementById('code');
   input.value = '';
-  if (!code || BUSY) { focusInput(); return; }
+  if (!code) { focusInput(); return; }
+  if (MODE === 'ship') { const o = localHit(code); if (o) { optimisticShip(code, o); focusInput(); return; } }
+  if (BUSY) { focusInput(); return; }
   if (ASK) toast('⚠️ Retour précédent sans état : il reste dans « Retours attendus »');
   BUSY = true; ASK = null;
   showResult({ level: 'ask', msg: 'Recherche de ' + code + '…' });
@@ -535,6 +567,18 @@ function scannerMain() {
     if (code === last && now - lastAt < 4000) return;
     last = code; lastAt = now; busy = true; $('cam').classList.add('busy');
     show({ level: '', msg: 'Lu : ' + code + ' …' });
+    var hit = null; try { hit = mode === 'ship' && opener && opener.localHit ? opener.localHit(code) : null; } catch (e) {}
+    if (hit) {
+      sound('ok'); show({ ok: true, level: 'ok', msg: 'Expédition enregistrée.', order: hit });
+      n++; $('count').textContent = n + ' colis enregistré(s) dans cet onglet';
+      busy = false; $('cam').classList.remove('busy');
+      opener.optimisticShip(code, hit, function (res) {
+        if (res.level === 'ok') return;
+        if (res.level === 'bad') { n--; $('count').textContent = n + ' colis enregistré(s) dans cet onglet'; }
+        sound(res.level); show(res);
+      });
+      return;
+    }
     api('stockScan', [mode, code]).then(function (r) {
       sound(r.level); show(r);
       if (r.level === 'ask') ask = r.order;
