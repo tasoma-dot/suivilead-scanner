@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magasin"><meta name="theme-color" content="#1f3864"><title>Magasin — SuiviLead</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Magasin"><meta name="theme-color" content="#1f3864"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" type="image/png" href="icon-192.png"><title>Magasin — SuiviLead</title>
 <base target="_top">
 <meta charset="utf-8">
 <style>
@@ -50,6 +50,7 @@
   .states button { border:0; border-radius:12px; padding:15px; font-size:17px; font-weight:700; color:#fff; }
   .s0 { background:var(--ok); } .s1 { background:var(--bad); } .s2 { background:var(--warn); }
   .tabs { display:flex; gap:6px; margin:4px 0 10px; }
+  .today { display:flex; gap:6px; margin:4px 0 8px; } .today div { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:7px 4px; text-align:center; } .today b { display:block; font-size:19px; } .today span { font-size:11px; color:#667085; } body.dash .today { display:none; }
   .tabs button { flex:1; border:1px solid var(--line); background:#fff; border-radius:999px; padding:8px; font-size:14px; }
   .tabs button.on { background:var(--brand); color:#fff; border-color:var(--brand); }
   .item { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; gap:10px; align-items:center; }
@@ -86,6 +87,7 @@
   <div class="hint" id="hint">Scannez le code-barres de l'étiquette transporteur (ou tapez le tracking / n° de commande puis Entrée).</div>
   <div id="result"></div>
   </div>
+  <div class="today" id="today"></div>
   <div class="tabs" id="tabs"></div>
   <div id="list"></div>
 </main>
@@ -359,6 +361,8 @@ function manualReturn(k) {
 function render() {
   if (MODE === 'dash') return renderDash();
   if (!D) return;
+  const td = document.getElementById('today');
+  if (td) td.innerHTML = [['📦', D.toShip.length, 'À expédier'], ['📤', D.shippedToday.length, 'Expédiés auj.'], ['↩️', D.expected.length, 'Retours attendus'], ['✅', D.returnedToday.length, 'Reçus auj.']].map(x => `<div><b>${x[0]} ${x[1]}</b><span>${x[2]}</span></div>`).join('');
   const t = MODE === 'ship'
     ? [['todo', 'À expédier', D.toShip], ['done', 'Expédiés aujourd\'hui', D.shippedToday]]
     : [['todo', 'Retours attendus', D.expected], ['done', 'Reçus aujourd\'hui', D.returnedToday]];
