@@ -210,12 +210,22 @@ var SLQ = (function () {
       return v.play().catch(function () {});
     }).then(function () {
       $('hint').textContent = 'Placez le code-barres dans le cadre vert';
+      /* lecteur intégré du téléphone (rapide) ; s'il est absent ou en panne (ex. Honor/Huawei sans service Google) → lecteur ZXing */
       if ('BarcodeDetector' in window) {
         return BarcodeDetector.getSupportedFormats().then(function (sup) {
-          var det = new BarcodeDetector({ formats: FMT.filter(function (f) { return sup.indexOf(f) > -1; }) });
-          setInterval(function () { if (busy || ask || !v.videoWidth) return; det.detect(v).then(function (r) { if (r.length) scan(r[0].rawValue); }).catch(function () {}); }, 200);
-        });
+          var fm = FMT.filter(function (f) { return sup.indexOf(f) > -1; });
+          if (fm.indexOf('code_128') < 0) return zxLoop();
+          var det = new BarcodeDetector({ formats: fm }), errs = 0, seen = false, tm;
+          tm = setInterval(function () { if (busy || ask || !v.videoWidth) return; det.detect(v).then(function (r) { errs = 0; if (r.length) { seen = true; scan(r[0].rawValue); } }).catch(function () { if (++errs >= 3) { clearInterval(tm); zxLoop(); } }); }, 200);
+          setTimeout(function () { if (!seen) zxLoop(); }, 6000);   /* rien lu en 6 s : on ajoute le lecteur de secours */
+        }).catch(function () { return zxLoop(); });
       }
+      return zxLoop();
+    }).catch(camErr);
+    var zxOn = false;
+    function zxLoop() {
+      if (zxOn) return; zxOn = true;
+      $('hint').textContent = 'Placez le code-barres dans le cadre vert (lecteur de secours)';
       return loadZX().then(function () {
         var Z = ZXing, h = new Map();
         h.set(Z.DecodeHintType.POSSIBLE_FORMATS, ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'ITF', 'CODABAR', 'UPC_A', 'QR_CODE', 'DATA_MATRIX'].map(function (n) { return Z.BarcodeFormat[n]; }));
@@ -229,8 +239,8 @@ var SLQ = (function () {
           else { c.width = w; c.height = hh; x.drawImage(v, 0, 0, w, hh); }
           try { var res = rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))), h); if (res) scan(res.getText()); } catch (e) {}
         }, 250);
-      });
-    }).catch(camErr);
+      }).catch(camErr);
+    }
   }
   function camErr(e) { $('hint').textContent = 'Caméra : ' + ((e && (e.name + ' ' + (e.message || ''))) || e) + ' — autorisez la caméra (aA → Réglages du site), ou utilisez 📸.'; }
   function decodePhoto(f) {
