@@ -215,10 +215,12 @@ var SLQ = (function () {
 </script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbw1_5NJpmByyRXqfSaxJ60Y_NlFg_KvLpgPzfnqCM6lqBvMrHimosTnFM-mvM_zTqUk/exec';
+/* appareil : identifiant gardé sur ce téléphone, l'admin autorise chaque appareil */
+function slDev(){var d='';try{d=localStorage.getItem('suivilead_dev')||'';}catch(e){}if(!/^[A-Za-z0-9]{16,}$/.test(d)){var a=new Uint8Array(12);try{crypto.getRandomValues(a);}catch(e){for(var i=0;i<12;i++)a[i]=Math.floor(Math.random()*256);}d=Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2);}).join('');try{localStorage.setItem('suivilead_dev',d);}catch(e){}}var ua=navigator.userAgent,os=/iPhone|iPad/.test(ua)?'iPhone':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'Autre',br=/SamsungBrowser/.test(ua)?'Samsung':/CriOS|Chrome/.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Navigateur';return d+'~'+os+' · '+br;}
 const KEY = (function () {
-  var k = new URLSearchParams(location.search).get('k') || '';
+  var k = (new URLSearchParams(location.search).get('k') || '').split('@@')[0];
   try { if (k) localStorage.setItem('suivilead_key', k); else k = localStorage.getItem('suivilead_key') || ''; } catch (e) {}
-  return k;
+  return k ? k + '@@' + slDev() : '';
 })();
 let MODE = 'ship', VIEW = 'todo', D = null, STATES = ['Bon état', 'Endommagé', 'Incomplet / ouvert'], ASK = null, BUSY = false, PHOTO_FOR = null;
 SLQ.setKey(KEY);
@@ -463,7 +465,7 @@ function scanDoc() {
     '<script>var CFG = ' + cfg.replace(/</g, '\\x3c') + ';(' + scannerMain.toString() + ')();<\/script></body></html>';
 }
 function buildScanLink() {
-  document.getElementById('scanlink').href = 'scanner.html?k=' + encodeURIComponent(KEY) + '&m=' + (MODE === 'return' ? 'return' : 'ship');
+  document.getElementById('scanlink').href = 'scanner.html?k=' + encodeURIComponent(KEY.split('@@')[0]) + '&m=' + (MODE === 'return' ? 'return' : 'ship');
 }
 const SCAN_CSS = 'body{margin:0;background:#0b0f19;color:#fff;font:15px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}' +
   '.bar{display:flex;gap:8px;padding:10px;align-items:center}.bar button{flex:1;border:2px solid #334155;background:#111827;color:#cbd5e1;border-radius:10px;padding:11px 6px;font-size:16px;font-weight:700}' +
