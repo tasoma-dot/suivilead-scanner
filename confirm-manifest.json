@@ -1,0 +1,14 @@
+{
+  "id": "./confirm.html",
+  "name": "SuiviLead Confirmation",
+  "short_name": "Confirmation",
+  "start_url": "./confirm.html",
+  "scope": "./confirm.html",
+  "display": "standalone",
+  "background_color": "#0f7b5a",
+  "theme_color": "#0f7b5a",
+  "icons": [
+    { "src": "confirm-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "confirm-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
