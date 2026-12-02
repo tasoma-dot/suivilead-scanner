@@ -15,6 +15,7 @@
   .top button { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:8px; padding:7px 10px; font-size:14px; }
   .top button .ic { display:inline-block; } .top button.spin .ic { animation:spin .8s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  .top button { flex:none; white-space:nowrap; } .top button:disabled { opacity:.7; } .top h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   main { padding:12px; max-width:760px; margin:0 auto; }
   .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
   .modes button.on.dash { border-color:var(--brand); background:#eef2fb; color:var(--brand); }
@@ -70,7 +71,7 @@
 </style>
 </head>
 <body>
-<header><div class="top"><h1 id="who">🏬 Magasin</h1><button id="rf" onclick="refresh()"><span class="ic">↻</span> Actualiser</button></div></header>
+<header><div class="top"><h1 id="who">🏬 Magasin</h1><button id="lbl" onclick="labelsOpen()" title="Étiquettes Digylog à imprimer (4 par page A4)">🖨️ Étiquettes</button><button id="rf" onclick="refresh()"><span class="ic">↻</span> Actualiser</button></div></header>
 <main>
   <div id="offq"></div>
   <div class="modes">
@@ -232,6 +233,30 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ 
 function call(fn, ...args) {
   const name = fn.replace(/^api/, ''); const f = name.charAt(0).toLowerCase() + name.slice(1);
   return SLQ.post(f, args);
+}
+/* 🖨️ Étiquettes Digylog : PDF demandé à Digylog (4 étiquettes par page A4), téléchargé */
+async function labelsOpen() {
+  const b = document.getElementById('lbl'); if (b.disabled) return;
+  if (!navigator.onLine) { toast('Pas de connexion internet'); return; }
+  b.disabled = true; b.textContent = '⏳ Étiquettes…';
+  try {
+    const n = await call('apiStockLabelsCount', KEY);
+    if (!n.total) { toast('🖨️ Aucune étiquette Digylog à imprimer'); return; }
+    const all = !n.fresh;
+    if (!confirm(n.fresh ? '🖨️ ' + n.fresh + ' nouvelle(s) étiquette(s) Digylog à imprimer.\n\nOK = télécharger le PDF (4 par page A4).' + (n.total > n.fresh ? '\n(' + (n.total - n.fresh) + ' déjà imprimée(s) non incluse(s))' : '')
+      : '🖨️ Toutes les étiquettes ont déjà été imprimées.\n\nOK = réimprimer les ' + n.total + ' étiquette(s) des colis pas encore expédiés.')) return;
+    b.textContent = '⏳ PDF…';
+    const r = await call('apiStockLabels', KEY, all);
+    if (!r.count) { toast('🖨️ Aucune étiquette'); return; }
+    const bytes = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+    const d = new Date(), p = x => String(x).padStart(2, '0');
+    const name = 'Etiquettes-Digylog-' + p(d.getDate()) + '-' + p(d.getMonth() + 1) + '-' + p(d.getHours()) + 'h' + p(d.getMinutes()) + '.pdf';
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('🖨️ ' + r.count + ' étiquette(s) téléchargée(s)');
+  } catch (e) { alert('⚠️ Étiquettes : ' + e); }
+  finally { b.disabled = false; b.textContent = '🖨️ Étiquettes'; }
 }
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); }
 function focusInput() { if (document.getElementById('cam').style.display === 'flex') return; const i = document.getElementById('code'); i.focus(); }
