@@ -17,7 +17,16 @@
   @keyframes spin { to { transform:rotate(360deg); } }
   .top button { flex:none; white-space:nowrap; } .top button:disabled { opacity:.7; } .top h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   main { padding:12px; max-width:760px; margin:0 auto; }
-  .modes { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; margin-bottom:12px; }
+  .modes button.on.perso { border-color:#7c3aed; background:#f3efff; color:#6d28d9; }
+  .modes button .cnt { display:inline-block; min-width:20px; padding:0 6px; border-radius:10px; background:#7c3aed; color:#fff; font-size:12px; margin-left:3px; }
+  body.perso #scanzone, body.perso .today { display:none; }
+  .pnote { margin-top:6px; padding:7px 9px; border-radius:8px; background:#f3efff; border:1px solid #ddd6fe; color:#4c1d95; font-size:14px; font-weight:600; white-space:pre-wrap; }
+  .item button.done { background:#16a34a; color:#fff; border-color:#16a34a; font-weight:700; padding:10px 12px; font-size:14px; }
+  #palert .al { background:#fdecea; border:2px solid #b42318; border-radius:12px; padding:10px 12px; margin-bottom:10px; animation:blink 1s ease-in-out 4; }
+  #palert .al b.t { color:#b42318; font-size:16px; display:block; margin-bottom:4px; }
+  #palert .al button { margin-top:8px; width:100%; border:0; border-radius:10px; padding:11px; font-size:15px; font-weight:700; background:#b42318; color:#fff; }
+  @keyframes blink { 50% { background:#f8b4ad; } }
   .modes button.on.dash { border-color:var(--brand); background:#eef2fb; color:var(--brand); }
   body.dash #scanzone { display:none; }
   body.dash .tabs { flex-wrap:wrap; } body.dash .tabs button { flex:1 1 auto; min-width:110px; }
@@ -30,7 +39,7 @@
   .brow { display:flex; align-items:center; gap:8px; font-size:13px; margin:4px 0; } .brow .lb { width:64px; color:var(--muted); } .brow .tr { flex:1; background:#eef0f3; border-radius:6px; height:16px; overflow:hidden; } .brow .fl { background:var(--ship); height:100%; } .brow .n { width:34px; text-align:right; font-weight:700; }
   .line { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #f0f1f3; font-size:14px; } .line:last-child { border-bottom:0; }
   .age { display:inline-block; font-weight:800; font-size:12px; padding:2px 8px; border-radius:999px; background:#eef0f3; } .age.late { background:var(--badbg); color:var(--bad); }
-  .modes button { border:2px solid var(--line); background:#fff; border-radius:12px; padding:14px 8px; font-size:17px; font-weight:700; color:var(--muted); }
+  .modes button { border:2px solid var(--line); background:#fff; border-radius:12px; padding:12px 4px; font-size:15px; font-weight:700; color:var(--muted); }
   .modes button.on.ship { border-color:var(--ship); background:#e8efff; color:var(--ship); }
   .modes button.on.ret { border-color:var(--ret); background:#fff4e0; color:var(--ret); }
   .scan { display:flex; gap:8px; }
@@ -74,10 +83,12 @@
 <header><div class="top"><h1 id="who">🏬 Magasin</h1><button id="lbl" onclick="labelsOpen()" title="Étiquettes Digylog à imprimer (4 par page A4)">🖨️ Étiquettes</button><button id="rf" onclick="refresh()"><span class="ic">↻</span> Actualiser</button></div></header>
 <main>
   <div id="offq"></div>
+  <div id="palert"></div>
   <div class="modes">
     <button id="m-ship" class="ship on" onclick="setMode('ship')">📤 Expédition</button>
     <button id="m-ret" class="ret" onclick="setMode('return')">↩️ Retours</button>
     <button id="m-dash" class="dash" onclick="setMode('dash')">📊 Tableau</button>
+    <button id="m-perso" class="perso" onclick="setMode('perso')">🎨 Perso</button>
   </div>
   <div id="scanzone">
   <form class="scan" onsubmit="event.preventDefault(); scan(document.getElementById('code').value)">
@@ -275,10 +286,13 @@ function setMode(m) {
   if (m !== 'dash') buildScanLink();
   document.body.classList.toggle('ret', m === 'return');
   document.body.classList.toggle('dash', m === 'dash');
+  document.body.classList.toggle('perso', m === 'perso');
+  document.getElementById('m-perso').classList.toggle('on', m === 'perso');
   document.getElementById('m-ship').classList.toggle('on', m === 'ship');
   document.getElementById('m-ret').classList.toggle('on', m === 'return');
   document.getElementById('m-dash').classList.toggle('on', m === 'dash');
   if (m === 'dash') { loadDash(); return; }
+  if (m === 'perso') { render(); return; }
   document.getElementById('code').placeholder = m === 'ship' ? 'Scannez le colis qui part…' : 'Scannez le colis retour reçu…';
   document.getElementById('result').innerHTML = '';
   render(); focusInput();
@@ -418,6 +432,8 @@ function manualReturn(k) {
 function render() {
   if (MODE === 'dash') return renderDash();
   if (!D) return;
+  renderAlerts();
+  if (MODE === 'perso') return renderPerso();
   const td = document.getElementById('today');
   if (td) td.innerHTML = [['📦', D.toShip.length, 'À expédier'], ['📤', D.shippedToday.length, 'Expédiés auj.'], ['↩️', D.expected.length, 'Retours attendus'], ['✅', D.returnedToday.length, 'Reçus auj.']].map(x => `<div><b>${x[0]} ${x[1]}</b><span>${x[2]}</span></div>`).join('');
   const t = MODE === 'ship'
@@ -440,6 +456,49 @@ function render() {
     if (MODE === 'return' && VIEW === 'todo' && o.delivery) pills += `<span class="pill warn">🚚 ${esc(o.delivery)}</span>`;
     return `<div class="item"><div class="grow">${orderHtml(o)}${pills}</div>${right}</div>`;
   }).join('') : `<div class="empty">Rien ici 🎉</div>`;
+}
+
+/* ── 🎨 Commandes personnalisées : à fabriquer → « Fait » ; annulée avant d'être faite → alerte rouge ── */
+let PSEEN = null;
+function renderAlerts() {
+  const el = document.getElementById('palert'); if (!el || !D) return;
+  const al = D.persoAlerts || [], n = (D.persoTodo || []).length;
+  const b = document.getElementById('m-perso'); if (b) b.innerHTML = '🎨 Perso' + (n ? `<span class="cnt">${n}</span>` : '');
+  const ids = al.map(o => o.id + '|' + o.store);
+  if (PSEEN && ids.some(k => PSEEN.indexOf(k) < 0)) sound('bad');
+  if (!PSEEN && ids.length) sound('bad');
+  PSEEN = ids;
+  el.innerHTML = al.map(o => `<div class="al"><b class="t">🚨 COMMANDE PERSONNALISÉE ANNULÉE — ne pas fabriquer</b>${orderHtml(o)}${o.persoNote ? `<div class="pnote">🎨 ${esc(o.persoNote)}</div>` : ''}
+    <div class="sub">Annulée${o.confBy ? ' par ' + esc(o.confBy) : ''}${o.updated ? ' · ' + esc(o.updated) : ''}</div>
+    <button onclick="persoSeen('${esc(o.id + '|' + o.store)}', this)">OK, compris — j'arrête</button></div>`).join('');
+}
+function renderPerso() {
+  const t = [['todo', 'À faire', D.persoTodo || []], ['done', 'Faits', D.persoDone || []]];
+  if (VIEW !== 'done') VIEW = 'todo';
+  document.getElementById('tabs').innerHTML = t.map(x => `<button class="${VIEW === x[0] ? 'on' : ''}" onclick="VIEW='${x[0]}';render()">${x[1]} (${x[2].length})</button>`).join('');
+  const list = t.find(x => x[0] === VIEW)[2];
+  document.getElementById('list').innerHTML = (VIEW === 'todo' ? '<div class="hint">Commandes personnalisées envoyées au transporteur : fabriquez-les puis appuyez sur « ✅ Fait ».</div>' : '') +
+    (list.length ? list.map(o => {
+      const k = esc(o.id + '|' + o.store);
+      const right = VIEW === 'todo' ? `<button class="done" onclick="persoDone('${k}', true, this)">✅ Fait</button>` : `<button onclick="persoDone('${k}', false, this)">↩️ Pas fait</button>`;
+      return `<div class="item"><div class="grow">${orderHtml(o)}${o.persoNote ? `<div class="pnote">🎨 ${esc(o.persoNote)}</div>` : '<div class="pnote">🎨 (pas de remarque)</div>'}${o.persoDone ? `<span class="pill ok">✅ Fait ${esc(o.persoDone)}${o.persoBy ? ' · ' + esc(o.persoBy) : ''}</span>` : `<span class="pill">📅 Commande du ${esc(o.date)}</span>`}</div>${right}</div>`;
+    }).join('') : '<div class="empty">Rien ici 🎉</div>');
+}
+async function persoDone(k, done, btn) {
+  if (!navigator.onLine) { toast('Pas de connexion internet'); return; }
+  const [id, store] = k.split('|');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+  try { const l = await call('apiStockPersoDone', KEY, id, store, done); Object.assign(D, l); toast(done ? '✅ Marquée faite' : '↩️ Remise à faire'); sound('ok'); }
+  catch (e) { alert('⚠️ ' + e); }
+  renderAlerts(); render();
+}
+async function persoSeen(k, btn) {
+  if (!navigator.onLine) { toast('Pas de connexion internet'); return; }
+  const [id, store] = k.split('|');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+  try { const l = await call('apiStockPersoSeen', KEY, id, store); Object.assign(D, l); }
+  catch (e) { alert('⚠️ ' + e); }
+  renderAlerts(); render();
 }
 
 /* ── Tableau de bord du magasin ── */
@@ -501,7 +560,7 @@ async function load() {
   try {
     if (!D) { D = await call('apiStockInit', KEY); STATES = D.states || STATES; document.getElementById('who').textContent = '🏬 ' + D.name; personalize(D.name); buildScanLink(); }
     else { const l = await call('apiStockLists', KEY); Object.assign(D, l); }
-    render(); return true;
+    renderAlerts(); render(); return true;
   } catch (e) { document.getElementById('list').innerHTML = '<div class="empty">⚠️ ' + esc(e) + '</div>'; return false; }
 }
 async function refresh() {
@@ -749,7 +808,7 @@ async function decodePhoto(input) {
 document.addEventListener('click', e => { if (!e.target.closest('button,input,a')) focusInput(); });
 SLQ.mount(document.getElementById('offq'));
 load();
-setInterval(() => { if (BUSY || ASK) return; if (MODE === 'dash') loadDash(); else load(); }, 120000);
+setInterval(() => { if (BUSY || ASK) return; if (MODE === 'dash') loadDash(); load(); }, 120000);
 </script>
 <div id="instbar" style="display:none;position:fixed;left:10px;right:10px;bottom:12px;z-index:50;background:#1f3864;color:#fff;padding:11px 12px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;align-items:center;gap:8px"><b id="insttxt" style="flex:1">📲 Installer l'application Magasin (sans barre Chrome)</b><button id="instgo" style="border:0;border-radius:10px;padding:9px 14px;font-weight:700;background:#fff;color:#1f3864">Installer</button><button id="instno" style="border:0;background:transparent;color:#fff;font-size:18px">✕</button></div>
 <script>
