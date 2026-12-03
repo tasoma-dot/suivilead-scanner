@@ -7,52 +7,71 @@
 <link rel="manifest" href="confirm-manifest.json">
 <link rel="icon" href="confirm-icon.png">
 <link rel="apple-touch-icon" href="confirm-icon.png">
-<meta name="theme-color" content="#0f7b5a">
+<meta name="theme-color" content="#1f3864">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Confirmation">
 <style>
-  html, body { margin: 0; height: 100%; background: #0f7b5a; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #f4f7f6; }
+  html, body { margin: 0; height: 100%; background: #1f3864; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  iframe { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; bottom: 0; width: 100%; height: calc(100% - env(safe-area-inset-top, 0px)); border: 0; background: #f4f5f7; }
   .msg { color: #fff; padding: 40px 24px; text-align: center; line-height: 1.5; }
   .msg img { width: 96px; height: 96px; border-radius: 22px; margin-bottom: 16px; }
-  #bar { position: fixed; left: 12px; right: 12px; bottom: 14px; z-index: 5; display: none; gap: 8px; align-items: center;
-         background: #0b5e45; color: #fff; padding: 12px 14px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 15px; }
-  #bar b { flex: 1; }
-  #bar button { border: 0; border-radius: 10px; padding: 9px 14px; font-size: 15px; font-weight: 600; }
-  #go { background: #fff; color: #0f7b5a; } #no { background: transparent; color: #fff; }
+  #bar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 5; display: none; align-items: center; gap: 8px; background: #1f3864; color: #fff;
+    border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.25); font-size: 14px; }
+  #bar span { flex: 1; } #bar button { border: 0; border-radius: 9px; padding: 8px 12px; font-size: 14px; font-weight: 700; }
+  #go { background: #16a34a; color: #fff; } #no { background: rgba(255,255,255,.15); color: #fff; }
 </style>
 </head>
 <body>
-<div id="bar"><b id="bartxt">📲 Installer l'application Confirmation</b><button id="go">Installer</button><button id="no">✕</button></div>
+<div id="bar"><span id="bartxt">📲 Installer l'app Confirmation sur ce téléphone</span><button id="go">Installer</button><button id="no">✕</button></div>
 <script>
-// Application « Confirmation » plein écran : ouvre l'app SuiviLead de la confirmatrice sans barre Chrome.
+/* App Confirmation : la vraie app (Google Apps Script) s'ouvre ici dans un cadre.
+   Ce site garde le code du téléphone (appareil) et la confirmatrice choisie : Safari ne les efface plus → plus de nouvelle autorisation à chaque réouverture. */
 const EXEC = 'https://script.google.com/macros/s/AKfycbw1_5NJpmByyRXqfSaxJ60Y_NlFg_KvLpgPzfnqCM6lqBvMrHimosTnFM-mvM_zTqUk/exec';
-let key = '';
-const h = new URLSearchParams(location.hash.slice(1));
-if (h.get('k')) { key = h.get('k'); try { localStorage.setItem('sl_confirm_k', key); } catch (e) {} history.replaceState(null, '', location.pathname); }
-if (!key) try { key = localStorage.getItem('sl_confirm_k') || ''; } catch (e) {}
+const q = new URLSearchParams(location.search);
+let st = {}; try { st = JSON.parse(localStorage.getItem('sl_conf') || '{}') || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem('sl_conf', JSON.stringify(st)); } catch (e) {} };
+if (q.get('k') && q.get('k') !== st.k) { st.k = q.get('k'); st.u = ''; }
+if (!/^[A-Za-z0-9]{16,}$/.test(st.d || '')) {
+  const a = new Uint8Array(12); (crypto || window.msCrypto).getRandomValues(a);
+  st.d = Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+}
+save();
+const key = st.k || '';
 if (key) {
+  /* l'adresse garde aussi la clé : l'icône de l'écran d'accueil s'ouvre directement sur la bonne app */
+  if (!q.get('k')) try { history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(key)); } catch (e) {}
   const f = document.createElement('iframe');
-  f.src = EXEC + '?k=' + encodeURIComponent(key) + '&w=1';
   f.allow = 'clipboard-read; clipboard-write; camera; microphone';
+  f.src = EXEC + '?k=' + encodeURIComponent(key) + '&d=' + st.d + (st.u ? '&u=' + encodeURIComponent(st.u) : '');
   document.body.appendChild(f);
 } else {
   document.body.insertAdjacentHTML('beforeend', '<div class="msg"><img src="confirm-icon.png" alt=""><h2>Confirmation</h2>' +
-    '<p>Ouvrez d\'abord votre lien SuiviLead habituel, puis touchez <b>📲 App</b> en haut de l\'écran.</p></div>');
+    '<p>Ouvrez le lien personnel que vous avez reçu (il contient votre clé).</p></div>');
 }
+/* l'app signale la confirmatrice choisie (app partagée) → gardée pour la prochaine ouverture */
+addEventListener('message', e => {
+  let h = ''; try { h = new URL(e.origin).hostname; } catch (x) {}
+  if (!/(^|\.)googleusercontent\.com$|(^|\.)google\.com$/.test(h)) return;
+  const m = e.data || {};
+  if (m.sl === 'user' && typeof m.u === 'string' && m.u !== st.u) { st.u = m.u; save(); }
+});
 // Installation (Android : bouton ; iPhone : explication)
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const bar = document.getElementById('bar');
 let ev = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; if (!standalone && key) bar.style.display = 'flex'; });
+let later = 0; try { later = Number(localStorage.getItem('sl_conf_inst_no')) || 0; } catch (e) {}
+const may = () => !standalone && key && Date.now() - later > 3 * 86400000;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; if (may()) bar.style.display = 'flex'; });
 document.getElementById('go').onclick = async () => { if (ev) { ev.prompt(); await ev.userChoice; ev = null; } bar.style.display = 'none'; };
-document.getElementById('no').onclick = () => { bar.style.display = 'none'; };
-if (!standalone && key && /iPhone|iPad/.test(navigator.userAgent)) {
-  document.getElementById('bartxt').textContent = '📲 Pour installer : Partager ⬆️ puis « Sur l\'écran d\'accueil »';
-  document.getElementById('go').style.display = 'none'; bar.style.display = 'flex';
+document.getElementById('no').onclick = () => { bar.style.display = 'none'; try { localStorage.setItem('sl_conf_inst_no', String(Date.now())); } catch (e) {} };
+if (may() && /iPhone|iPad/.test(navigator.userAgent)) {
+  setTimeout(() => {
+    document.getElementById('bartxt').textContent = '📲 Pour installer : Partager ⬆️ puis « Sur l\'écran d\'accueil »';
+    document.getElementById('go').style.display = 'none';
+    bar.style.display = 'flex';
+  }, 4000);
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
