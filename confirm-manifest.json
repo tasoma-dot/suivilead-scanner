@@ -1,12 +1,10 @@
 {
-  "id": "./confirm.html",
   "name": "SuiviLead Confirmation",
   "short_name": "Confirmation",
-  "start_url": "./confirm.html",
-  "scope": "./confirm.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f7b5a",
-  "theme_color": "#0f7b5a",
+  "background_color": "#1f3864",
+  "theme_color": "#1f3864",
   "icons": [
     { "src": "confirm-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "confirm-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
