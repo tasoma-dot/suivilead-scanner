@@ -53,6 +53,10 @@
   .res.ok { background:var(--okbg); border-color:var(--ok); } .res.warn { background:var(--warnbg); border-color:var(--warn); }
   .res.bad { background:var(--badbg); border-color:var(--bad); } .res.ask { background:#fff; border-color:var(--ret); }
   .res .msg { font-size:18px; font-weight:700; margin-bottom:6px; }
+  .res.check { background:#fff7e6; border-color:#d97706; } .res.check .msg { color:#92400e; font-size:17px; }
+  .res .undo { margin-top:10px; width:100%; border:2px solid var(--bad); background:#fff; color:var(--bad); border-radius:10px; padding:10px; font-size:15px; font-weight:700; }
+  #palert .np { background:#fff7e6; border:2px solid #d97706; border-radius:12px; padding:10px 12px; margin-bottom:10px; color:#92400e; }
+  #palert .np summary { font-weight:700; cursor:pointer; } #palert .np .item { background:#fff; }
   .res.ok .msg { color:var(--ok); } .res.warn .msg { color:var(--warn); } .res.bad .msg { color:var(--bad); } .res.ask .msg { color:var(--ret); }
   .o { font-size:15px; } .o b { font-size:16px; } .sub { color:var(--muted); font-size:13px; }
   .phbtn { display:block; width:100%; margin-top:10px; border:2px dashed var(--bad); background:#fff; color:var(--bad); border-radius:12px; padding:13px; font-size:16px; font-weight:700; }
@@ -147,7 +151,7 @@ var SLQ = (function () {
     if (r.length > 40) r = r.slice(-40); put(KR, r);
   }
   function one(it) {
-    if (it.t === 'ship') return post('stockScan', [K, 'ship', it.code]);
+    if (it.t === 'ship') return post('stockScan', [K, 'ship', it.code, !!it.c]);
     if (it.t === 'photo') return post('stockPhoto', [K, it.id, it.store, it.photo]).then(function (r) { return { ok: true, level: 'ok', msg: 'Photo envoyée', order: r.order }; });
     return post('stockReturnCode', [K, it.code, it.state]).then(function (r) {
       if (!it.photo || !r || !r.order) return r;
@@ -277,7 +281,7 @@ let AC = null;
 function tone(f, d, w) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = 0.08; o.connect(g); g.connect(AC.destination); const t = AC.currentTime + (w || 0); o.start(t); o.stop(t + d); } catch (e) {} }
 function sound(level) {
   if (level === 'ok') { tone(1200, 0.12); if (navigator.vibrate) navigator.vibrate(60); }
-  else if (level === 'warn' || level === 'ask') { tone(700, 0.1); tone(700, 0.1, 0.16); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
+  else if (level === 'warn' || level === 'ask' || level === 'check') { tone(700, 0.1); tone(700, 0.1, 0.16); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); }
   else { tone(180, 0.5); if (navigator.vibrate) navigator.vibrate(400); }
 }
 
@@ -305,8 +309,10 @@ function orderHtml(o) {
 function showResult(r) {
   const el = document.getElementById('result');
   if (!r) { el.innerHTML = ''; return; }
-  const icon = { ok: '✅', warn: '⚠️', bad: '⛔', ask: '↩️' }[r.level] || '';
+  const icon = { ok: '✅', warn: '⚠️', bad: '⛔', ask: '↩️', check: '🔎' }[r.level] || '';
   let h = `<div class="res ${r.level}"><div class="msg">${icon} ${esc(r.msg)}</div>${r.order ? orderHtml(r.order) : ''}`;
+  if (r.level === 'check' && r.code) h += `<div class="states"><button class="s0" onclick="scan('${esc(r.code)}', true)">✅ C'est bon, expédier</button><button class="s2" onclick="showResult(null);focusInput()">✕ Pas maintenant</button></div>`;
+  if (r.level === 'ok' && MODE === 'ship' && r.order && r.order.id) { h += `<button class="undo" onclick="unship('${esc(r.order.id + '|' + r.order.store)}', this)">↩️ Erreur ? Annuler ce scan</button>`; setTimeout(() => { const b = document.querySelector('#result .undo'); if (b && !b.disabled) b.remove(); }, 15000); }
   if (r.level === 'ask' && (r.order || r.code)) {
     const k = r.order ? r.order.id + '|' + r.order.store : 'code:' + r.code;
     h += `<div class="states">` + STATES.map((s, i) => `<button class="s${i}" onclick="setState('${esc(k)}', ${i})">${i === 0 ? '✅' : i === 1 ? '💥' : '📦'} ${esc(s)}${i === 0 ? ' → remis en stock' : ' → pas remis en stock'}</button>`).join('') + `</div>`;
@@ -340,7 +346,9 @@ function localHit(code) {
 }
 function nowMin() { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 // cb (onglet caméra) : reçoit { level, msg } au lieu d'afficher ici
-function optimisticShip(code, o, cb) {
+function optimisticShip(code, o, cb, conf) {
+  if (o.persoBlock) { const res = { level: 'bad', order: o, msg: '🎨 Commande personnalisée pas encore faite — marquez-la « ✅ Fait » dans 🎨 Perso avant de l\'expédier.' }; if (cb) cb(res); else { sound('bad'); showResult(res); } return; }
+  if (o.check && !conf) { sound('warn'); showResult({ level: 'check', order: o, code: code, msg: 'Vérifiez le colis avant de valider : ' + o.check }); if (cb) cb({ level: 'warn', msg: '🔎 À vérifier : ' + o.check + ' → validez sur l\'écran principal de l\'app' }); return; }
   const tmp = Object.assign({}, o, { shipScan: nowMin(), pending: true });
   D.toShip = D.toShip.filter(x => x !== o);
   D.shippedToday.unshift(tmp);
@@ -348,30 +356,30 @@ function optimisticShip(code, o, cb) {
   render();
   const swap = n => { const k = D.shippedToday.indexOf(tmp); if (k > -1) { if (n) D.shippedToday[k] = n; else D.shippedToday.splice(k, 1); } };
   const fail = (res) => { swap(null); D.toShip.unshift(o); render(); if (cb) cb(res); else { sound(res.level); showResult(res); } };
-  call('apiStockScan', KEY, 'ship', code).then(r => {
+  call('apiStockScan', KEY, 'ship', code, !!conf).then(r => {
     if (r.ok) { swap(r.order); render(); if (cb) cb({ level: 'ok' }); return; }
     if (r.level === 'warn' && /D[ée]j[àa] scann/.test(r.msg || '')) { swap(r.order || o); render(); if (cb) cb({ level: 'ok' }); return; }
     fail(Object.assign({}, r, { level: 'bad', msg: '⛔ ' + code + ' : ' + (r.msg || 'erreur') }));
   }).catch(e => {
     if (SLQ.isOff(e)) {
-      if (cb) { const q = SLQ.add({ t: 'ship', code: code }); swap(null); D.toShip.unshift(o); render(); cb(q ? { level: 'warn', msg: '📴 Pas d\'internet : ' + code + ' gardé sur le téléphone, envoi automatique plus tard.' } : { level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone.' }); return; }
-      swap(null); D.toShip.unshift(o); render(); offlineScan(code); return;
+      if (cb) { const q = SLQ.add({ t: 'ship', code: code, c: conf ? 1 : 0 }); swap(null); D.toShip.unshift(o); render(); cb(q ? { level: 'warn', msg: '📴 Pas d\'internet : ' + code + ' gardé sur le téléphone, envoi automatique plus tard.' } : { level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone.' }); return; }
+      swap(null); D.toShip.unshift(o); render(); offlineScan(code, conf); return;
     }
     fail({ level: 'bad', msg: '⛔ ' + code + ' : ' + String(e) });
   });
 }
-async function scan(raw) {
+async function scan(raw, conf) {
   const code = String(raw || '').trim();
   const input = document.getElementById('code');
   input.value = '';
   if (!code) { focusInput(); return; }
-  if (MODE === 'ship') { const o = localHit(code); if (o) { optimisticShip(code, o); focusInput(); return; } }
+  if (MODE === 'ship') { const o = localHit(code); if (o) { optimisticShip(code, o, null, conf); focusInput(); return; } }
   if (BUSY) { focusInput(); return; }
   if (ASK) toast('⚠️ Retour précédent sans état : il reste dans « Retours attendus »');
   BUSY = true; ASK = null;
   showResult({ level: 'ask', msg: 'Recherche de ' + code + '…' });
   try {
-    const r = await call('apiStockScan', KEY, MODE, code);
+    const r = await call('apiStockScan', KEY, MODE, code, !!conf);
     sound(r.level);
     if (r.level === 'ask') ASK = r.order;
     if (r.ok && MODE === 'ship' && r.order && D) {
@@ -380,14 +388,14 @@ async function scan(raw) {
     }
     showResult(r); render();
   } catch (e) {
-    if (SLQ.isOff(e)) offlineScan(code);
+    if (SLQ.isOff(e)) offlineScan(code, conf);
     else { sound('bad'); showResult({ level: 'bad', msg: String(e) }); }
   }
   BUSY = false; focusInput();
 }
-function offlineScan(code) {
+function offlineScan(code, conf) {
   if (MODE === 'ship') {
-    if (!SLQ.add({ t: 'ship', code: code })) { sound('bad'); showResult({ level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone : réessayez plus tard.' }); return; }
+    if (!SLQ.add({ t: 'ship', code: code, c: conf ? 1 : 0 })) { sound('bad'); showResult({ level: 'bad', msg: 'Pas d\'internet et plus de place sur le téléphone : réessayez plus tard.' }); return; }
     sound('warn');
     showResult({ level: 'warn', msg: '📴 Pas d\'internet : colis ' + code + ' gardé sur le téléphone. Il sera vérifié et envoyé automatiquement — regardez les alertes en haut ensuite.' });
   } else {
@@ -450,6 +458,7 @@ function render() {
     const k = esc(o.id + '|' + o.store);
     let right = '', pills = '';
     if (MODE === 'ship' && VIEW === 'todo') right = `<button onclick="scan('${esc(o.tracking || o.id)}')">📤 Expédié</button>`;
+    if (MODE === 'ship' && VIEW === 'done' && !o.pending) right = `<button onclick="unship('${k}', this)">↩️ Annuler</button>`;
     if (MODE === 'return' && VIEW === 'todo') right = `<button onclick="manualReturn('${k}')">↩️ Reçu</button>`;
     if (o.shipScan && MODE === 'ship') pills += `<span class="pill ok">📤 ${esc(o.shipScan)}${o.by ? ' · ' + esc(o.by) : ''}</span>`;
     if (o.returnState) pills += `<span class="pill ${o.returnState === STATES[0] ? 'ok' : 'bad'}">↩️ ${esc(o.returnState)} · ${esc(o.returnScan)}${o.photo ? ' · 📷' : ''}</span>`;
@@ -471,6 +480,18 @@ function renderAlerts() {
   el.innerHTML = al.map(o => `<div class="al"><b class="t">🚨 COMMANDE PERSONNALISÉE ANNULÉE — ne pas fabriquer</b>${orderHtml(o)}${o.persoNote ? `<div class="pnote">🎨 ${esc(o.persoNote)}</div>` : ''}
     <div class="sub">Annulée${o.confBy ? ' par ' + esc(o.confBy) : ''}${o.updated ? ' · ' + esc(o.updated) : ''}</div>
     <button onclick="persoSeen('${esc(o.id + '|' + o.store)}', this)">OK, compris — j'arrête</button></div>`).join('');
+  const np = D.notPicked || [];
+  if (np.length) el.innerHTML += `<div class="np"><details><summary>📦 ${np.length} colis scanné(s) mais pas encore ramassé(s) par le transporteur depuis plus de 24 h — vérifiez qu'ils sont bien partis</summary>` +
+    np.map(o => `<div class="item"><div class="grow">${orderHtml(o)}<span class="pill warn">📤 ${esc(o.shipScan)}${o.by ? ' · ' + esc(o.by) : ''}</span></div><button onclick="unship('${esc(o.id + '|' + o.store)}', this)">↩️ Pas parti</button></div>`).join('') + '</details></div>';
+}
+/* ↩️ annuler un scan d'expédition fait par erreur (tant que le transporteur n'a pas pris le colis) */
+async function unship(k, btn) {
+  if (!navigator.onLine) { toast('Pas de connexion internet'); return; }
+  const [id, store] = k.split('|');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+  try { const l = await call('apiStockUnship', KEY, id, store); Object.assign(D, l); sound('ok'); toast('↩️ Scan annulé : le colis est revenu dans « À expédier »'); showResult(null); }
+  catch (e) { sound('bad'); alert('⚠️ ' + e); if (btn) { btn.disabled = false; btn.textContent = '↩️ Annuler'; } }
+  renderAlerts(); render(); focusInput();
 }
 function renderPerso() {
   const t = [['todo', 'À faire', D.persoTodo || []], ['done', 'Faits', D.persoDone || []]];
