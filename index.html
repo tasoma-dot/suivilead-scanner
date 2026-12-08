@@ -72,6 +72,9 @@
   .item button { border:1px solid var(--line); background:#f6f8fb; border-radius:8px; padding:7px 10px; font-size:13px; white-space:nowrap; }
   .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; background:#eef0f3; margin:4px 4px 0 0; }
   .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--badbg); color:var(--bad); } .pill.warn { background:var(--warnbg); color:var(--warn); }
+  .lsearch { display:flex; gap:6px; margin:0 0 10px; }
+  .lsearch input { flex:1; min-width:0; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:16px; background:#fff; }
+  .lsearch button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:0 14px; font-size:16px; }
   .empty { text-align:center; color:var(--muted); padding:24px 10px; }
   #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
   #toast.show { opacity:1; }
@@ -105,6 +108,7 @@
   </div>
   <div class="today" id="today"></div>
   <div class="tabs" id="tabs"></div>
+  <div class="lsearch" id="lsearch"><input id="q" type="search" autocomplete="off" placeholder="🔍 Rechercher : client, ville, n° commande, tracking, produit…" oninput="render()"><button type="button" onclick="var q=document.getElementById('q');q.value='';render()">✕</button></div>
   <div id="list"></div>
 </main>
 <div id="cam">
@@ -440,6 +444,7 @@ function manualReturn(k) {
 }
 
 function render() {
+  const sb = document.getElementById('lsearch'); if (sb) sb.style.display = (MODE === 'ship' || MODE === 'return') ? '' : 'none';
   if (MODE === 'dash') return renderDash();
   if (!D) return;
   renderAlerts();
@@ -456,6 +461,10 @@ function render() {
     const f = MODE === 'ship' ? 'shipScan' : 'returnScan';
     list = list.slice().sort((a, b) => sk(b[f]).localeCompare(sk(a[f])));
   }
+  /* 🔍 recherche : client, ville, téléphone, n°, tracking, produit, boutique (sans accents ni majuscules) */
+  const nz = v => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const qv = nz((document.getElementById('q') || {}).value || '').trim();
+  if (qv) list = list.filter(o => { const h = nz([o.client, o.city, o.phone, o.id, o.tracking, o.product, o.variant, o.sku, o.store, o.carrier, o.by].join(' ')); return qv.split(/\s+/).every(w => h.includes(w)); });
   document.getElementById('list').innerHTML = list.length ? list.map(o => {
     const k = esc(o.id + '|' + o.store);
     let right = '', pills = '';
@@ -466,7 +475,7 @@ function render() {
     if (o.returnState) pills += `<span class="pill ${o.returnState === STATES[0] ? 'ok' : 'bad'}">↩️ ${esc(o.returnState)} · ${esc(o.returnScan)}${o.photo ? ' · 📷' : ''}</span>`;
     if (MODE === 'return' && VIEW === 'todo' && o.delivery) pills += `<span class="pill warn">🚚 ${esc(o.delivery)}</span>`;
     return `<div class="item"><div class="grow">${orderHtml(o)}${pills}</div>${right}</div>`;
-  }).join('') : `<div class="empty">Rien ici 🎉</div>`;
+  }).join('') : `<div class="empty">${qv ? 'Aucune commande trouvée pour « ' + esc(qv) + ' »' : 'Rien ici 🎉'}</div>`;
 }
 
 /* ── 🎨 Commandes personnalisées : à fabriquer → « Fait » ; annulée avant d'être faite → alerte rouge ── */
