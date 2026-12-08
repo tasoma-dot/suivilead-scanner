@@ -1,7 +1,6 @@
 {
   "name": "Magasin — SuiviLead",
   "short_name": "Magasin",
-  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
