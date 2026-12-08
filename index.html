@@ -238,6 +238,8 @@ function slDev(){var d='';try{d=localStorage.getItem('suivilead_dev')||'';}catch
 const KEY = (function () {
   var k = (new URLSearchParams(location.search).get('k') || '').split('@@')[0];
   try { if (k) localStorage.setItem('suivilead_key', k); else k = localStorage.getItem('suivilead_key') || ''; } catch (e) {}
+  /* la clé reste dans l'adresse : une icône d'écran d'accueil créée depuis cette page s'ouvre toujours avec la bonne clé (l'iPhone efface parfois la mémoire de l'app) */
+  try { if (k && !new URLSearchParams(location.search).get('k')) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(k)); } catch (e) {}
   return k ? k + '@@' + slDev() : '';
 })();
 let MODE = 'ship', VIEW = 'todo', D = null, STATES = ['Bon état', 'Endommagé', 'Incomplet / ouvert'], ASK = null, BUSY = false, PHOTO_FOR = null;
